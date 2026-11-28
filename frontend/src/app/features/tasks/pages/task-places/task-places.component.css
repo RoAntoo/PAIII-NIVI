@@ -1,0 +1,9 @@
+.place-suggestion { background: var(--nivi-mint); }
+.place-heading { display: flex; gap: 10px; align-items: flex-start; }
+.place-heading > div { min-width: 0; }
+.place-heading .row-icon { color: var(--nivi-action); }
+.nearby-title::first-letter { text-transform: uppercase; }
+.place-icon { background: var(--nivi-art); }
+.place-result + .place-result { border-top: 1px solid var(--nivi-border); }
+.place-result-actions { padding: 0 12px 12px; }
+.place-result-actions button[aria-pressed=true] { background: var(--nivi-mint); }

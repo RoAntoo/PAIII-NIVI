@@ -1,5 +1,9 @@
-<section class="card p-3 p-sm-4 mx-auto" style="max-width: 46rem" aria-labelledby="voice-title">
-  <h1 id="voice-title" class="h2">Dictar tarea</h1>
+<section class="nivi-narrow" aria-labelledby="voice-title">
+  <header class="page-heading">
+    <a class="icon-button" [routerLink]="validProject ? ['/projects', projectId, 'tasks'] : ['/projects']"
+      aria-label="Volver a tareas"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+    <h1 class="flex-grow-1" id="voice-title">Dictar tarea</h1>
+  </header>
   @if (!validProject) {
     <p class="alert alert-danger" role="alert">No se especificó un proyecto válido.</p>
     <a routerLink="/projects">Volver a proyectos</a>
@@ -10,8 +14,10 @@
       <p role="status">{{ unavailableMessage() }}</p>
       <a routerLink="/settings">Abrir Ajustes</a>
     } @else {
+      <section class="nivi-card surface-pad import-stage">
+      <span class="row-icon voice-icon"><i class="bi bi-mic" aria-hidden="true"></i></span>
       <p>NIVI usa el micrófono al dictar. El servicio de voz de Android puede enviar audio para transcribirlo y requerir internet.</p>
-      <div class="d-flex flex-wrap gap-2 mb-2">
+      <div class="nivi-actions justify-content-center mb-2">
         @if (phase() === 'idle') {
           <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="start()">
             <i class="bi bi-mic" aria-hidden="true"></i> {{ reviewing() ? 'Dictar otra tarea' : 'Dictar tarea' }}
@@ -35,6 +41,7 @@
       @if (speechMessage()) {
         <p class="alert alert-warning" role="alert">{{ speechMessage() }}</p>
       }
+      </section>
     }
 
     @if (reviewing()) {
@@ -43,7 +50,7 @@
           <legend class="h4">Revisar tareas</legend>
           <p>Corregí los títulos y confirmá las tareas que querés guardar en este proyecto.</p>
           @for (row of rows(); track row.id; let i = $index) {
-            <div class="border rounded p-3 mb-3">
+            <div class="nivi-card surface-pad mb-3">
               @if (row.saved) {
                 <p class="mb-0"><strong>Guardada</strong> · {{ row.title }}</p>
               } @else if (retryRequest()?.clientRequestId === row.id) {
@@ -52,14 +59,14 @@
                 <label class="form-label" [for]="'voice-title-' + row.id">Título de la tarea {{ i + 1 }}</label>
                 <textarea class="form-control" rows="2" required [id]="'voice-title-' + row.id"
                           #title [value]="row.title" (input)="updateRow(row, { title: title.value })"></textarea>
-                <div class="row g-2 my-1">
-                  <div class="col-sm-5">
+                <div class="review-fields my-2">
+                  <div>
                     <label class="form-label" [for]="'voice-hours-' + row.id">Horas estimadas</label>
                     <input class="form-control" type="number" min="1" max="2147483647" step="1" required
                            [id]="'voice-hours-' + row.id" #hours [value]="row.estimateHours ?? ''"
                            (input)="updateRow(row, { estimateHours: hours.value === '' ? null : hours.valueAsNumber })">
                   </div>
-                  <div class="col-sm-7">
+                  <div>
                     <label class="form-label" [for]="'voice-category-' + row.id">Categoría</label>
                     <select class="form-select" [id]="'voice-category-' + row.id" #category
                             (change)="changeCategory(row, category.value)">
@@ -104,9 +111,9 @@
     }
 
     @if (!saving()) {
-      <nav class="d-flex flex-wrap gap-3 mt-3" aria-label="Opciones de tareas">
-        <a [routerLink]="['/projects', projectId, 'tasks', 'new']">Escribir tarea</a>
-        <a [routerLink]="['/projects', projectId, 'tasks']">Volver a tareas</a>
+      <nav class="nivi-actions mt-3" aria-label="Opciones de tareas">
+        <a class="text-action" [routerLink]="['/projects', projectId, 'tasks', 'new']">Escribir tarea</a>
+        <a class="text-action" [routerLink]="['/projects', projectId, 'tasks']">Volver a tareas</a>
       </nav>
     }
   }

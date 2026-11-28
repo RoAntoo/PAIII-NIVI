@@ -2,25 +2,25 @@
   <div #card class="custom-modal-card" role="dialog" aria-modal="true" tabindex="-1"
        [attr.aria-labelledby]="titleId" [attr.aria-describedby]="messageId">
     <div class="custom-modal-header">
-      <i class="bi bi-exclamation-triangle-fill"></i>
+      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
       <h3 [id]="titleId">{{ title() }}</h3>
     </div>
     <div class="custom-modal-body" [id]="messageId">
       <p>{{ message() }}</p>
       @if (warningText()) {
         <div class="custom-modal-warning-desc">
-          <i class="bi bi-info-circle-fill"></i>
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
           <span>{{ warningText() }}</span>
         </div>
       }
     </div>
     <div class="custom-modal-actions">
-      <button class="btn-modal-cancel" [disabled]="isLoading()" (click)="onCancel()">
+      <button type="button" class="btn btn-outline-secondary btn-modal-cancel" [disabled]="isLoading()" (click)="onCancel()">
         {{ cancelText() }}
       </button>
-      <button class="btn-modal-confirm" [disabled]="isLoading()" (click)="onConfirm()">
+      <button type="button" class="btn btn-modal-confirm" [disabled]="isLoading()" (click)="onConfirm()">
         @if (isLoading()) {
-          <span class="spinner-mini"></span> {{ confirmLoadingText() }}
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ confirmLoadingText() }}
         } @else {
           {{ confirmText() }}
         }

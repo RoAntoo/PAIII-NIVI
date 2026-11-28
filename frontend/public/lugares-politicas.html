@@ -4,13 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ubicación y lugares en NIVI</title>
+    <meta name="theme-color" content="#FCF1CE">
+    <link rel="icon" type="image/svg+xml" href="nivi/marca.svg">
     <style>
-      body { margin: 1rem auto; padding: 0 1rem; max-width: 42rem; font: 1rem/1.6 system-ui, sans-serif; }
+      @font-face { font-family: 'Nunito Sans'; src: url('nivi/nunito-sans-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+      html { background: #FCF1CE; color: #511441; font: 1rem/1.6 'Nunito Sans', system-ui, sans-serif; }
+      body { margin: 24px auto; padding-inline: 16px; max-width: 42rem; }
+      main { padding: clamp(16px, 4vw, 24px); border: 1px solid #D8C9B7; border-radius: 20px; background: #FEF7E5; }
+      h1, h2 { line-height: 1.2; }
+      a { color: #006F5C; }
+      a:focus-visible { outline: 2px solid #511441; outline-offset: 3px; }
+      .back { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 800; }
     </style>
   </head>
   <body>
     <main>
-      <a href="./">Volver a NIVI</a>
+      <a class="back" href="./"><img src="nivi/marca.svg" width="30" height="30" alt="">Volver a NIVI</a>
       <h1>Ubicación y lugares en NIVI</h1>
 
       <h2>Condiciones de uso</h2>

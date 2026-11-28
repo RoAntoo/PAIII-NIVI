@@ -16,6 +16,7 @@ interface NearbyResults {
 @Component({
   selector: 'app-task-places',
   templateUrl: './task-places.component.html',
+  styleUrl: './task-places.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskPlacesComponent {

@@ -1,75 +1,95 @@
 @if (placeId()) {
-  <section class="border rounded p-3 mb-3" aria-label="Lugar asociado a la tarea">
-    <p class="fw-semibold mb-2">Lugar asociado</p>
+  <section class="nivi-card surface-pad place-block mb-3" aria-label="Lugar asociado a la tarea">
+    <h3><i class="bi bi-pin-map" aria-hidden="true"></i> Lugar asociado</h3>
     @if (associatedPlace(); as place) {
-      <p class="mb-1">{{ place.name }}</p>
-      @if (place.address) { <p class="small mb-1">{{ place.address }}</p> }
-      <p class="small mb-2"><span translate="no">Google Maps</span>
+      <p class="fw-bold mb-1">{{ place.name }}</p>
+      @if (place.address) { <p class="text-muted mb-1">{{ place.address }}</p> }
+      <p class="small text-muted mb-2"><span translate="no">Google Maps</span>
         @for (item of place.attributions; track $index) {
           · @if (item.providerUri?.startsWith('https://')) {
             <a [href]="item.providerUri" rel="noreferrer">{{ item.provider }}</a>
           } @else { {{ item.provider }} }
         }
       </p>
-      <a class="btn btn-sm btn-outline-secondary me-2" [href]="mapsUrl(place)" rel="noreferrer">Abrir en mapas</a>
-    } @else if (enabled()) {
-      <button type="button" class="btn btn-sm btn-outline-secondary me-2" (click)="loadAssociatedPlace()"
-              [disabled]="disabled() || pending() !== null">{{ pending() === 'details' ? 'Consultando…' : 'Ver lugar asociado' }}</button>
     }
-    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="remove()" [disabled]="disabled()">Quitar lugar</button>
-    @if (detailsError()) { <p class="text-danger small mb-0 mt-2" role="alert">{{ detailsError() }}</p> }
+    <div class="nivi-actions">
+      @if (associatedPlace(); as place) {
+        <a class="btn btn-primary" [href]="mapsUrl(place)" rel="noreferrer"><i class="bi bi-map" aria-hidden="true"></i> Abrir en mapas</a>
+      } @else if (enabled()) {
+        <button type="button" class="btn btn-outline-secondary" (click)="loadAssociatedPlace()"
+                [disabled]="disabled() || pending() !== null">{{ pending() === 'details' ? 'Consultando…' : 'Ver lugar asociado' }}</button>
+      }
+      <button type="button" class="btn btn-outline-secondary" (click)="remove()" [disabled]="disabled()">Quitar lugar</button>
+    </div>
+    @if (detailsError()) { <p class="alert alert-danger mt-2 mb-0" role="alert">{{ detailsError() }}</p> }
   </section>
 }
 
 @if (suggestion(); as suggestion) {
-  <section class="border rounded p-3 mb-3" aria-label="Sugerencia de lugares">
-    <p class="fw-semibold mb-1">¿Buscar {{ labels[suggestion.category] }} cerca?</p>
-    @if (suggestion.confidence === 'ambiguous') {
-      <p class="small mb-1">Buscá solo si te referís a análisis clínicos.</p>
-    }
-    <p class="small mb-2">Al buscar, NIVI comparte tu ubicación aproximada y el tipo de lugar con Google Maps.</p>
-    <div class="d-flex flex-wrap gap-2">
-      <button class="btn btn-sm btn-outline-primary" type="button" (click)="search()" [disabled]="pending() !== null">
-        {{ searchError() || nearby() ? 'Buscar de nuevo' : 'Buscar cerca' }}
+  <section class="nivi-card surface-pad place-suggestion mb-3" aria-label="Sugerencia de lugares">
+    <div class="place-heading">
+      <span class="row-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+      <div>
+        <h3 class="mb-1">¿Buscar {{ labels[suggestion.category] }} cerca?</h3>
+        @if (suggestion.confidence === 'ambiguous') {
+          <p class="small mb-1">Buscá solo si te referís a análisis clínicos.</p>
+        }
+        <p class="small text-muted mb-2">Al buscar, NIVI comparte tu ubicación aproximada y el tipo de lugar con Google Maps.</p>
+      </div>
+    </div>
+    <div class="nivi-actions">
+      <button class="btn btn-primary" type="button" (click)="search()" [disabled]="pending() !== null">
+        <i class="bi bi-search" aria-hidden="true"></i> {{ searchError() || nearby() ? 'Buscar de nuevo' : 'Buscar cerca' }}
       </button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="dismiss()">No me interesa</button>
+      <button class="btn btn-outline-secondary" type="button" (click)="dismiss()">No me interesa</button>
     </div>
     @if (pending() === 'nearby') {
-      <p class="small mb-0 mt-2" role="status">Buscando lugares cercanos…</p>
+      <p class="small mb-0 mt-2" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Buscando lugares cercanos…</p>
     }
-    @if (searchError()) { <p class="text-danger small mb-0 mt-2" role="alert">{{ searchError() }}</p> }
-    @if (nearby(); as results) {
+    @if (searchError()) { <p class="alert alert-danger mb-0 mt-2" role="alert">{{ searchError() }}</p> }
+  </section>
+
+  @if (nearby(); as results) {
+    <section aria-labelledby="nearby-places-title" class="mb-3">
+      <h3 id="nearby-places-title" class="nearby-title"><i class="bi bi-shop" aria-hidden="true"></i> {{ labels[suggestion.category] }} cerca</h3>
       @if (results.approximate) {
-        <p class="small mt-2 mb-0">La ubicación tiene poca precisión. Los lugares pueden quedar más lejos de lo esperado.</p>
+        <p class="alert alert-warning">La ubicación tiene poca precisión. Los lugares pueden quedar más lejos de lo esperado.</p>
       }
       @if (results.places.length === 0) {
-        <p class="small mb-0 mt-2" role="status">No encontramos lugares en el radio de búsqueda.</p>
+        <p class="nivi-card nivi-note" role="status">No encontramos lugares en el radio de búsqueda.</p>
       } @else {
-        <ul class="list-group mt-3" aria-label="Lugares cercanos">
+        <ul class="nivi-card list-unstyled mb-2">
           @for (result of results.places; track result.place.id) {
-            <li class="list-group-item">
-              <p class="fw-semibold mb-1">{{ result.place.name }}</p>
-              @if (result.place.address) { <p class="small mb-1">{{ result.place.address }}</p> }
-              @if (result.distance) { <p class="small mb-2">{{ result.distance }}</p> }
-              @for (item of result.place.attributions; track $index) {
-                <p class="small mb-1">
-                  @if (item.providerUri?.startsWith('https://')) {
-                    <a [href]="item.providerUri" rel="noreferrer">{{ item.provider }}</a>
-                  } @else { {{ item.provider }} }
-                </p>
-              }
-              <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-sm btn-outline-secondary" [href]="mapsUrl(result.place)" rel="noreferrer">Abrir en mapas</a>
+            <li class="place-result">
+              <a class="nivi-row" [href]="mapsUrl(result.place)" rel="noreferrer"
+                 [attr.aria-label]="'Abrir ' + result.place.name + ' en Google Maps'">
+                <span class="row-icon place-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+                <span class="row-copy">
+                  <strong>{{ result.place.name }}</strong>
+                  @if (result.place.address) { <small>{{ result.place.address }}</small> }
+                  @if (result.distance) { <small><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ result.distance }}</small> }
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+              <div class="place-result-actions">
+                @for (item of result.place.attributions; track $index) {
+                  <p class="small mb-1">
+                    @if (item.providerUri?.startsWith('https://')) {
+                      <a [href]="item.providerUri" rel="noreferrer">{{ item.provider }}</a>
+                    } @else { {{ item.provider }} }
+                  </p>
+                }
                 <button class="btn btn-sm btn-outline-primary" type="button" (click)="select(result.place)"
                         [attr.aria-pressed]="placeId() === result.place.id">
-                  {{ placeId() === result.place.id ? 'Seleccionado' : 'Asociar a la tarea' }}
+                  @if (placeId() === result.place.id) { <i class="bi bi-check2" aria-hidden="true"></i> Seleccionado }
+                  @else { Asociar a la tarea }
                 </button>
               </div>
             </li>
           }
         </ul>
-        <p class="small mb-0 mt-2"><span translate="no">Google Maps</span></p>
+        <p class="small text-muted mb-0"><span translate="no">Google Maps</span></p>
       }
-    }
-  </section>
+    </section>
+  }
 }

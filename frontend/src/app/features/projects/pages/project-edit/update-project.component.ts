@@ -8,7 +8,6 @@ import {
   AbstractControl,
   ValidationErrors,
 } from '@angular/forms';
-import { CommonModule } from '@angular/common';
 import { ProjectService } from '../../data-access/project-api.service';
 
 import { ProjectUpdateRequest, ProjectResponse } from '../../domain/project.models';
@@ -25,10 +24,9 @@ function dateRangeValidator(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-update-project',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './update-project.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './update-project.component.css',
 })
 export class UpdateProjectComponent implements OnInit {
   private fb = inject(FormBuilder);

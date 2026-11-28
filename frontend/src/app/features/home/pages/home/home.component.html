@@ -1,198 +1,241 @@
-@if (error()) { <p role="alert">{{ error() }}</p> }
-<div class="home-wrapper">
-
-  <!-- Nodos decorativos del fondo (Izquierda) -->
-  <div class="network-container left-network d-none d-xl-block">
-    <svg class="network-lines" width="300" height="400">
-      <line x1="150" y1="50" x2="80" y2="200" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="80" y1="200" x2="150" y2="350" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="150" y1="50" x2="220" y2="150" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="220" y1="150" x2="150" y2="350" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="80" y1="200" x2="220" y2="150" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-    </svg>
-
-    <div class="node node-milestone" style="top: 30px; left: 130px;">
-      <span class="node-icon">🚩</span>
-      <span class="node-label">Milestone</span>
-    </div>
-    <div class="node node-tasks" style="top: 180px; left: 50px;">
-      <span class="node-icon">🥟</span>
-      <span class="node-label">Milanesa</span>
-    </div>
-    <div class="node node-task" style="top: 330px; left: 130px;">
-      <span class="node-icon">✏️</span>
-      <span class="node-label">Tarea</span>
-    </div>
-    <div class="node node-rocket-fly" style="top: 130px; left: 200px;">
-      <span class="node-icon">🚀</span>
-    </div>
-  </div>
-
-  <!-- Nodos decorativos del fondo (Derecha) -->
-  <div class="network-container right-network d-none d-xl-block">
-    <svg class="network-lines" width="300" height="400">
-      <line x1="150" y1="50" x2="80" y2="180" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="80" y1="180" x2="150" y2="330" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="150" y1="50" x2="220" y2="200" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="220" y1="200" x2="150" y2="330" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-      <line x1="80" y1="180" x2="220" y2="200" stroke="rgba(44, 62, 80, 0.08)" stroke-width="2" />
-    </svg>
-
-    <div class="node node-milestone" style="top: 30px; left: 130px;">
-      <span class="node-icon">⭐</span>
-      <span class="node-label">Milestone</span>
-    </div>
-    <div class="node node-chat" style="top: 160px; left: 50px;">
-      <span class="node-icon">🧉</span>
-      <span class="node-label">Mate</span>
-    </div>
-    <div class="node node-task" style="top: 310px; left: 130px;">
-      <span class="node-icon">📊</span>
-      <span class="node-label">Barra</span>
-    </div>
-    <div class="node node-chart" style="top: 180px; left: 200px;">
-      <span class="node-icon">📈</span>
-      <span class="node-label">Quiebra</span>
-    </div>
-  </div>
-
-  <!-- Contenido Principal -->
-  <div class="container py-4">
-
-    <!-- Tarjeta Hero Central -->
-    <div class="hero-card shadow-lg p-5 text-center mx-auto mb-5">
-      <div class="hero-rocket">🚀</div>
-      <h1 class="display-5 fw-extrabold mb-3">
-        Plataforma de Gestión de Proyectos y Tareas
-      </h1>
-      <p class="lead mb-4 mx-auto text-muted" style="max-width: 600px;">
-        Organizá tus equipos, dale seguimiento a tus objetivos en <span class="highlight">tiempo real</span> y cumplí
-        tus metas en un solo lugar de forma simple y estética.
-      </p>
-
-      <!-- Visualización del flujo de tareas -->
-      <div class="flow-preview my-4 py-2 px-3 mx-auto">
-        <div class="flow-wrapper">
-          <span class="flow-item flow-todo">Tareas</span>
-          <i class="bi bi-arrow-right flow-arrow"></i>
-          <span class="flow-item flow-design">Diseño</span>
-          <i class="bi bi-arrow-right flow-arrow"></i>
-          <span class="flow-item flow-dev">Desarrollo</span>
-          <i class="bi bi-arrow-right flow-arrow"></i>
-          <span class="flow-item flow-test">Testeo</span>
-          <i class="bi bi-arrow-right flow-arrow"></i>
-          <span class="flow-item flow-done">Aprobado</span>
-        </div>
-        <div class="flow-caption">Visualización de Flujo de Tareas</div>
+<div class="home nivi-narrow">
+  @if (section === 'home') {
+    <section class="greeting" aria-labelledby="greeting-title">
+      <div>
+        <h1 id="greeting-title">¡Hola!</h1>
+        <p>¿Qué querés hacer hoy?</p>
+        <button type="button" class="btn btn-primary new-task" (click)="openPicker('new')">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Nueva tarea</span>
+        </button>
       </div>
+      <img src="nivi/portapapeles.svg" width="168" height="136" alt="">
+    </section>
 
-      <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
-        <a routerLink="/projects" class="btn-hero btn-projects">
-          📁 Ver Mis Proyectos
-        </a>
-        <a routerLink="/projects/new" class="btn-hero btn-create-proj">
-          ✨ Crear Proyecto Nuevo
-        </a>
-      </div>
+    <nav class="quick-actions" aria-label="Accesos rápidos">
+      @for (action of captureActions; track action.route) {
+        @if (available(action.route)) {
+          <button class="quick-tile" type="button" (click)="openPicker(action.route)">
+            <i [class]="'bi bi-' + action.icon" aria-hidden="true"></i><span>{{ action.label }}</span>
+          </button>
+        } @else {
+          <a class="quick-tile tile-settings" routerLink="/settings" [fragment]="modules[action.route].key + '-ajuste'"
+             [attr.aria-label]="action.label + ': ver disponibilidad en Ajustes'">
+            <i [class]="'bi bi-' + action.icon" aria-hidden="true"></i><span>{{ action.label }}</span>
+            <i class="bi bi-gear tile-availability" aria-hidden="true"></i>
+          </a>
+        }
+        @if (action.route === 'ocr') {
+          <a class="quick-tile" routerLink="/map"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Buscar lugares</span></a>
+        }
+      }
+    </nav>
+  } @else {
+    <header class="page-heading">
+      @switch (section) {
+        @case ('tasks') {
+          <h1>Mis tareas</h1>
+          <button type="button" class="btn btn-primary" (click)="openPicker('new')"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva tarea</button>
+        }
+        @case ('reminders') { <h1>Recordatorios</h1> }
+        @case ('map') { <h1>Mapa</h1> }
+      }
+    </header>
+    @if (section === 'map') {
+      <p class="text-muted">Buscá lugares desde una tarea y abrí los resultados en Google Maps.</p>
+      @if (!placesEnabled()) {
+        <p class="alert alert-warning">La búsqueda de lugares requiere Android y que actives las sugerencias. <a routerLink="/settings" fragment="enablePlaceSuggestions-ajuste">Ir a Ajustes</a></p>
+      }
+    }
+    @if (!loading() && !error() && (section === 'map' || section === 'reminders') && projects().length) {
+      <label for="project-scope" class="form-label">Proyecto</label>
+      <select id="project-scope" class="form-select mb-3" #scope (change)="selectProject(scope.value)">
+        <option value="">Actividad reciente</option>
+        @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+      </select>
+    }
+  }
+
+  @if (loading() || projectLoading()) {
+    <p class="nivi-card nivi-note" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando…</p>
+  } @else if (error() || projectError()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-1"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error() || projectError() }}</p>
+      <button class="btn btn-outline-secondary" type="button" (click)="error() ? load() : selectProject('' + chosenProject())">Reintentar</button>
     </div>
-
-    <!-- Dashboard inferior -->
-    <div class="dashboard-section row g-4 mt-2">
-
-      <!-- Sección de Resumen (Izquierda) -->
-      <div class="col-lg-7">
-        <h4 class="section-title mb-4">
-          <i class="bi bi-grid-3x3-gap-fill text-pink"></i> Sección de Resumen
-        </h4>
-
-        <div class="summary-cards-container">
-          @if (loading()) {
-          <div class="spinner-container">
-            <div class="spinner-small"></div>
-            <p class="text-muted m-0 ms-2">Cargando proyectos...</p>
-          </div>
-          } @else {
-          @if (projects().length > 0) {
-          <div class="summary-grid">
-            @for (project of projects(); track project.id) {
-            <a [routerLink]="['/projects', project.id, 'tasks']" class="summary-card text-decoration-none">
-              <h5 class="project-name">{{ project.name }}</h5>
-              <div class="project-meta">
-                <span class="badge {{ getStatusClass(project.status) }}">
-                  {{ getStatusLabel(project.status) }}
-                </span>
-                <span class="task-count">Ver Tareas <i class="bi bi-arrow-right-short"></i></span>
-              </div>
-              <div class="progress-bar-container" role="progressbar" aria-label="Tareas completadas"
-                aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress(project)">
-                <div class="progress-bar-fill {{ getStatusClass(project.status) }}"
-                  [style.width.%]="progress(project)">
-                </div>
-              </div>
-              <span class="task-count">{{ project.completedTasks }} de {{ project.totalTasks }} tareas completadas</span>
-            </a>
-            }
-          </div>
-          } @else {
-            <!-- Estado vacío si no hay proyectos -->
-            <div class="empty-state-container w-100">
-              <div class="empty-state-icon">📁</div>
-              <div class="empty-state-title">No hay proyectos registrados</div>
-              <p class="empty-state-text">Comenzá a organizar tu trabajo creando tu primer proyecto.</p>
-              <a routerLink="/projects/new" class="btn-empty-action">
-                ✨ Crear Proyecto
-              </a>
+  } @else {
+    @if (section === 'home' || section === 'map') {
+      @if (suggestions().length) {
+        <section class="suggestion nivi-card" aria-labelledby="suggestion-title">
+          <div class="suggestion-heading">
+            <i class="bi bi-stars" aria-hidden="true"></i>
+            <div>
+              <h2 id="suggestion-title">Sugerencia inteligente</h2>
+              <p>{{ suggestions().length === 1 ? 'Tenés una tarea con una sugerencia de lugar cercano.' : 'Tenés ' + suggestions().length + ' tareas con sugerencias de lugares cercanos.' }}</p>
             </div>
-          }
+          </div>
+          <ul class="suggestion-chips list-unstyled mb-0">
+            @for (item of suggestions(); track item.task.id) {
+              <li><a class="nivi-chip" [routerLink]="editLink(item.task)" fragment="lugares"
+                 [attr.aria-label]="item.task.title + ': buscar ' + item.label"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ item.task.title }}</a></li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    @if (section === 'home') {
+      <section aria-labelledby="today-title">
+        <header class="section-heading">
+          <h2 id="today-title">Mis tareas de hoy</h2>
+          <a class="text-action" routerLink="/tasks">Ver todas <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </header>
+        @if (statusError()) { <p class="alert alert-danger" role="alert">{{ statusError() }}</p> }
+        <div class="nivi-card">
+          @for (task of todayTasks(); track task.id) {
+            <div class="nivi-row task-preview" [class.is-done]="task.status === 'DONE'">
+              <app-task-status-toggle [task]="task" [projectId]="task.projectId"
+                (updated)="updateTask(task, $event)" (failed)="statusError.set($event)" />
+              <a class="row-copy task-label" [routerLink]="editLink(task)">
+                <strong>{{ task.title }}</strong><small>{{ task.projectName }} · {{ categories[task.category] }}</small>
+              </a>
+              @if (task.placeId || (placesEnabled() && task.status !== 'DONE' && placeCategory(task.title))) {
+                <a class="icon-button map-pin" [routerLink]="editLink(task)" fragment="lugares" [attr.aria-label]="'Ver lugares de ' + task.title"><i class="bi bi-geo-alt" aria-hidden="true"></i></a>
+              }
+            </div>
+          } @empty {
+            <p class="nivi-note">No hay tareas creadas hoy en la actividad reciente.</p>
           }
         </div>
-      </div>
+      </section>
+    }
 
-      <!-- Sección de Actividad Reciente (Derecha) -->
-      <div class="col-lg-5">
-        <h4 class="section-title mb-4">
-          <i class="bi bi-clock-history text-mint"></i> Sección de Actividad Reciente
-        </h4>
-
-        <div class="activity-feed-card p-4">
-          <div class="activity-list">
-            @if (recentTasks().length > 0) {
-              @for (task of recentTasks(); track task.id) {
-                <div class="activity-item">
-                  <span class="activity-dot {{ task.status === 'DONE' ? 'dot-green' : task.status === 'IN_PROGRESS' ? 'dot-blue' : 'dot-pink' }}"></span>
-                  <div class="activity-content">
-                    Nueva tarea <a [routerLink]="['/projects', task.projectId, 'tasks']" class="text-decoration-none"><em>"{{ task.title }}"</em></a> 
-                    añadida a <strong>"{{ task.projectName }}"</strong>
-                    <span class="badge-inline {{ task.status.toLowerCase() }}-inline ms-1">{{ getTaskStatusLabel(task.status) }}</span>
-                    <span class="time">{{ formatDate(task.createdAt) }}</span>
-                  </div>
-                </div>
-              }
-            } @else {
-              <!-- Estado vacío si no hay tareas / actividad -->
-              <div class="empty-state-container w-100" style="border: none; background: transparent; padding: 20px 10px;">
-                <div class="empty-state-icon" style="font-size: 1.8rem;">🔔</div>
-                <div class="empty-state-title" style="font-size: 0.9rem;">Sin actividad reciente</div>
-                <p class="empty-state-text" style="font-size: 0.75rem; margin-bottom: 0;">Aquí aparecerán las últimas tareas que agregues a tus proyectos.</p>
-              </div>
+    @if (section === 'home' || section === 'reminders') {
+      <section aria-labelledby="reminders-title">
+        <header class="section-heading">
+          <h2 id="reminders-title">Próximos recordatorios</h2>
+          @if (section === 'home') { <a class="text-action" routerLink="/reminders">Ver todos <i class="bi bi-chevron-right" aria-hidden="true"></i></a> }
+        </header>
+        <div class="nivi-card">
+          @for (task of futureReminders(); track task.id) {
+            <a class="nivi-row" [routerLink]="editLink(task)" fragment="recordatorio">
+              <span class="row-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+              <span class="row-copy"><strong>{{ task.title }}</strong><small>{{ formatDate(task.reminderAt!) }}</small></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          } @empty { <p class="nivi-note">No hay próximos recordatorios {{ chosenProject() ? 'en este proyecto' : 'entre las tareas recientes' }}.</p> }
+        </div>
+      </section>
+      @if (section === 'reminders' && pastReminders().length) {
+        <section aria-labelledby="past-title">
+          <h2 id="past-title">Recordatorios pasados</h2>
+          <div class="nivi-card">
+            @for (task of pastReminders(); track task.id) {
+              <a class="nivi-row" [routerLink]="editLink(task)" fragment="recordatorio">
+                <span class="row-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                <span class="row-copy"><strong>{{ task.title }}</strong><small>{{ formatDate(task.reminderAt!) }}</small></span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
             }
           </div>
+        </section>
+      }
+    }
+
+    @if (section === 'home' && otherRecentTasks().length) {
+      <section aria-labelledby="activity-title">
+        <h2 id="activity-title">Actividad reciente</h2>
+        <div class="nivi-card">
+          @for (task of otherRecentTasks(); track task.id) {
+            <a class="nivi-row" [routerLink]="editLink(task)">
+              <span class="row-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+              <span class="row-copy"><strong>{{ task.title }}</strong><small>{{ task.projectName }} · {{ formatDate(task.createdAt) }} · {{ task.status === 'TODO' ? 'Pendiente' : task.status === 'IN_PROGRESS' ? 'En progreso' : 'Completada' }}</small></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          }
         </div>
-      </div>
+      </section>
+    }
 
-    </div>
-
-    <!-- Footer -->
-    <footer class="text-center mt-5 pt-4 pb-2 border-top">
-      <div class="footer-links">
-        <a href="#" class="footer-link">Legal</a> |
-        <a href="#" class="footer-link">Términos y Condiciones</a> |
-        <a href="#" class="footer-link">Privacidad</a> |
-        <a href="#" class="footer-link">Contactos</a>
-      </div>
-      <p class="text-muted mt-2 small">&copy; 2026 NIVI. Todos los derechos reservados.</p>
-    </footer>
-
-  </div>
-
+    @if (section === 'home' || section === 'tasks') {
+      <section aria-labelledby="projects-title">
+        <header class="section-heading">
+          <h2 id="projects-title">{{ section === 'home' ? 'Tus proyectos' : 'Tareas por proyecto' }}</h2>
+          <a class="text-action" routerLink="/projects">Ver proyectos <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </header>
+        <div class="nivi-card">
+          @for (project of projects(); track project.id) {
+            <a class="nivi-row" [routerLink]="['/projects', project.id, 'tasks']">
+              <span class="row-icon project-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span>
+              <span class="row-copy">
+                <strong>{{ project.name }}</strong>
+                <small>{{ project.completedTasks }} de {{ project.totalTasks }} tareas completadas · {{ project.status === 'ACTIVE' ? 'Activo' : project.status === 'CLOSED' ? 'Cerrado' : 'Planificado' }}</small>
+                <progress class="project-progress" [value]="progress(project)" max="100" [attr.aria-label]="'Progreso de ' + project.name"></progress>
+              </span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          } @empty {
+            <div class="nivi-note">Todavía no tenés proyectos. <a class="text-action" routerLink="/projects/new">Crear proyecto</a></div>
+          }
+        </div>
+      </section>
+    }
+    @if (section === 'map') {
+      <section aria-labelledby="located-title">
+        <h2 id="located-title">Tareas con un lugar asociado</h2>
+        <div class="nivi-card">
+          @for (task of locatedTasks(); track task.id) {
+            <a class="nivi-row" [routerLink]="editLink(task)" fragment="lugares">
+              <span class="row-icon"><i class="bi bi-pin-map" aria-hidden="true"></i></span>
+              <span class="row-copy"><strong>{{ task.title }}</strong><small>{{ task.projectName }}</small></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          } @empty { <p class="nivi-note">No hay lugares asociados {{ chosenProject() ? 'en este proyecto' : 'en la actividad reciente' }}.</p> }
+        </div>
+        @if (placesEnabled()) { <a class="text-action" routerLink="/tasks">Buscar una tarea por proyecto <i class="bi bi-chevron-right" aria-hidden="true"></i></a> }
+      </section>
+    }
+  }
 </div>
+
+<dialog #projectPicker class="nivi-sheet" aria-labelledby="project-picker-title">
+  <header class="sheet-heading">
+    <h2 id="project-picker-title"><i class="bi bi-folder2-open" aria-hidden="true"></i> Elegí un proyecto</h2>
+    <button class="icon-button" type="button" autofocus aria-label="Cerrar" (click)="closePicker()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  </header>
+  <p class="text-muted">La tarea se va a guardar en el proyecto que elijas.</p>
+  @if (pickerLoading()) {
+    <p role="status">Cargando proyectos…</p>
+  } @else if (pickerError()) {
+    <p class="alert alert-danger" role="alert">{{ pickerError() }}</p>
+    <button type="button" class="btn btn-outline-secondary" (click)="loadPickerProjects()">Reintentar</button>
+  } @else {
+    <div class="nivi-card">
+      @for (project of selectableProjects(); track project.id) {
+        @if (project.status !== 'CLOSED') {
+          @if (pickerAction() === 'new') {
+            <button type="button" class="nivi-row project-choice" (click)="createIn(project)">
+              <ng-container [ngTemplateOutlet]="projectChoice" [ngTemplateOutletContext]="{ $implicit: project.name }" />
+            </button>
+          } @else {
+            <a class="nivi-row" [routerLink]="['/projects', project.id, 'tasks', pickerAction()]" (click)="closePicker()">
+              <ng-container [ngTemplateOutlet]="projectChoice" [ngTemplateOutletContext]="{ $implicit: project.name }" />
+            </a>
+          }
+        }
+      }
+      <a class="nivi-row" routerLink="/projects/new" (click)="closePicker()">
+        <span class="row-icon project-icon"><i class="bi bi-folder-plus" aria-hidden="true"></i></span>
+        <strong class="row-copy">Crear un proyecto</strong>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  }
+</dialog>
+<ng-template #projectChoice let-name>
+  <span class="row-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></span>
+  <strong class="row-copy">{{ name }}</strong>
+  <i class="bi bi-chevron-right" aria-hidden="true"></i>
+</ng-template>
+@if (creatingIn(); as project) {
+  <app-create-task [projectContext]="project" (dismissed)="creatingIn.set(null)" />
+}

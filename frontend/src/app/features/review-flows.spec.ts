@@ -20,7 +20,7 @@ describe('project and task flows', () => {
   beforeEach(() => {
     const params = convertToParamMap({ projectId: '12', taskId: '34' });
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } }] });
+      { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params, data: {} } } }] });
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => { http.verify(); vi.useRealTimers(); });
@@ -89,10 +89,83 @@ describe('project and task flows', () => {
     const fixture = TestBed.createComponent(HomeComponent); fixture.detectChanges();
     http.expectOne(`${api}/projects?limit=3`).flush([project]);
     http.expectOne(`${api}/projects/recent-tasks`).flush([]); fixture.detectChanges();
-    const progress = fixture.nativeElement.querySelector('[role=progressbar]');
-    expect(progress.getAttribute('aria-valuenow')).toBe('67');
+    const progress: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
+    expect(progress.value).toBe(67);
     expect(fixture.nativeElement.textContent).toContain('2 de 3 tareas completadas');
     expect(fixture.componentInstance.progress({ ...project, status: 'ACTIVE', totalTasks: 0, completedTasks: 0 })).toBe(0);
+  });
+
+  it('actualiza el progreso de Inicio al marcar y desmarcar una tarea', () => {
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    http.expectOne(`${api}/projects?limit=3`).flush([project]);
+    const task = { id: 34, title: 'Tarea', status: 'TODO', createdAt: new Date().toISOString() };
+    http.expectOne(`${api}/projects/recent-tasks`).flush([{ task, projectId: project.id, projectName: project.name }]);
+    fixture.detectChanges();
+
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('[role="checkbox"]');
+    const progress: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
+    const taskUrl = `${api}/projects/12/tasks/34`;
+    toggle.click();
+    http.expectOne({ url: taskUrl, method: 'PUT' }).flush({ ...task, status: 'DONE' });
+    fixture.detectChanges();
+    expect(progress.value).toBe(100);
+
+    toggle.click();
+    http.expectOne({ url: taskUrl, method: 'PUT' }).flush(task);
+    fixture.detectChanges();
+    expect(progress.value).toBe(67);
+  });
+
+  it('actualiza los recordatorios al vencer y las tareas de hoy a medianoche', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const beforeMidnight = new Date(2026, 10, 28, 23, 59, 58);
+    vi.setSystemTime(beforeMidnight);
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    http.expectOne(`${api}/projects?limit=3`).flush([project]);
+    const task = { id: 34, title: 'Tarea', status: 'TODO', createdAt: beforeMidnight.toISOString(),
+      reminderAt: new Date(beforeMidnight.getTime() + 1000).toISOString() };
+    http.expectOne(`${api}/projects/recent-tasks`).flush([{ task, projectId: project.id, projectName: project.name }]);
+    fixture.detectChanges();
+    const home = fixture.componentInstance;
+    expect(home.futureReminders()).toHaveLength(1);
+    expect(home.todayTasks()).toHaveLength(1);
+
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    expect(home.futureReminders()).toHaveLength(0);
+    expect(home.pastReminders()).toHaveLength(1);
+    expect(home.todayTasks()).toHaveLength(1);
+
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    expect(home.todayTasks()).toHaveLength(0);
+    expect(home.otherRecentTasks()).toHaveLength(1);
+  });
+
+  it('actualiza el reloj al volver a la página y cancela el temporizador al salir', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const beforeMidnight = new Date(2026, 10, 28, 23, 59, 58);
+    vi.setSystemTime(beforeMidnight);
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    http.expectOne(`${api}/projects?limit=3`).flush([project]);
+    const task = { id: 34, title: 'Tarea', status: 'TODO', createdAt: new Date(2026, 10, 29).toISOString(),
+      reminderAt: new Date(2026, 10, 29, 0, 0, 5).toISOString() };
+    http.expectOne(`${api}/projects/recent-tasks`).flush([{ task, projectId: project.id, projectName: project.name }]);
+    fixture.detectChanges();
+    const home = fixture.componentInstance;
+    expect(home.todayTasks()).toHaveLength(0);
+
+    vi.setSystemTime(new Date(2026, 10, 29, 0, 0, 3));
+    window.dispatchEvent(new Event('pageshow'));
+    fixture.detectChanges();
+    expect(home.todayTasks()).toHaveLength(1);
+
+    fixture.destroy();
+    vi.advanceTimersByTime(2000);
+    expect(home.futureReminders()).toHaveLength(1);
   });
 });
 

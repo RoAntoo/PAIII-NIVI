@@ -1,81 +1,80 @@
+<section class="nivi-narrow" aria-labelledby="edit-task-title">
+  <header class="page-heading">
+    <a class="icon-button" [routerLink]="['/projects', projectId, 'tasks']" aria-label="Volver a las tareas"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+    <h1 id="edit-task-title" class="flex-grow-1">Editar tarea</h1>
+  </header>
 
+  @if (isLoading()) {
+    <p class="nivi-card nivi-note" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando tarea…</p>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert">
+      {{ errorMessage() }}
+      @if (!task()) { <button type="button" class="btn btn-outline-secondary" (click)="loadTask()">Reintentar</button> }
+    </div>
+  }
 
-<div class="container mt-4">
-  <div class="row justify-content-center">
-    <div class="col-md-8">
-      <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-          <h4 class="mb-0">Editar Tarea</h4>
-        </div>
-        <div class="card-body">
-
-          <div *ngIf="isLoading()" class="text-center my-4">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Cargando...</span>
-            </div>
-            <p class="mt-2 text-muted">Cargando datos de la tarea...</p>
-          </div>
-
-          <div *ngIf="errorMessage()" class="alert alert-danger" role="alert">
-            {{ errorMessage() }}
-            <button *ngIf="!task()" type="button" class="btn btn-outline-secondary" (click)="loadTask()">Reintentar</button>
-          </div>
-
-          <form *ngIf="!isLoading() && task()" [formGroup]="form" (ngSubmit)="onSubmit()">
-
-            <div class="mb-3">
-              <label for="title" class="form-label fw-bold">Título de la Tarea</label>
-              <input type="text" class="form-control" id="title" formControlName="title" maxlength="255" placeholder="Ej: Actualizar base de datos" />
-              <div class="text-danger small mt-1" *ngIf="form.get('title')?.touched && form.get('title')?.invalid">
-                El título es obligatorio y no puede estar compuesto solo por espacios.
-              </div>
-            </div>
-
-            <app-task-places [title]="form.controls.title.value ?? ''" [placeId]="selectedPlaceId()"
-                             (placeIdChange)="changePlace($event)"
-                             [disabled]="isSaving()" />
-
-            <app-task-reminder [at]="reminderAt()" (atChange)="changeReminder($event)" [disabled]="isSaving()" />
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="estimateHours" class="form-label fw-bold">Horas Estimadas</label>
-                <input type="number" class="form-control" id="estimateHours" formControlName="estimateHours" step="1" max="2147483647" min="1" />
-                <div class="text-danger small mt-1" *ngIf="form.get('estimateHours')?.touched && form.get('estimateHours')?.invalid">
-                  Requerido. Debe ser un entero entre 1 y 2147483647.
-                </div>
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label for="assignee" class="form-label fw-bold">Asignado a (Opcional)</label>
-                <input type="text" class="form-control" id="assignee" formControlName="assignee" maxlength="255" placeholder="Ej: jperez" />
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="status" class="form-label">Estado</label>
-              <select id="status" class="form-select" formControlName="status">
-                <option value="TODO">Pendiente</option>
-                <option value="IN_PROGRESS">En progreso</option>
-                <option value="DONE">Completada</option>
-              </select>
-              <label for="category" class="form-label">Categoría</label>
-              <select id="category" class="form-select" formControlName="category">
-                @for (category of categories; track category) { <option [value]="category">{{ categoryLabels[category] }}</option> }
-              </select>
-            </div>
-            <div class="d-flex justify-content-end gap-2 mt-4">
-              <button type="button" class="btn btn-outline-secondary" [routerLink]="['/projects', projectId, 'tasks']">Cancelar</button>
-
-              <button type="submit" class="btn btn-primary" [disabled]="form.invalid || isSaving() || reminder()?.checking()">
-                <span *ngIf="isSaving()" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Guardar Cambios
-              </button>
-            </div>
-          </form>
-
+  @if (!isLoading() && task(); as loaded) {
+    <div class="nivi-card surface-pad task-detail">
+      <span class="row-icon"><i class="bi" [class.bi-check2-circle]="loaded.status === 'DONE'" [class.bi-clipboard-check]="loaded.status !== 'DONE'" aria-hidden="true"></i></span>
+      <div class="row-copy">
+        <h2>{{ loaded.title }}</h2>
+        <div class="nivi-actions">
+          <span class="nivi-chip"><i class="bi bi-tag" aria-hidden="true"></i>{{ categoryLabels[loaded.category] }}</span>
+          <span class="nivi-chip"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ loaded.placeId ? 'Lugar asociado' : 'Sin ubicación' }}</span>
         </div>
       </div>
     </div>
-  </div>
-</div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="nivi-stack">
+      <div class="nivi-card surface-pad">
+        <div class="mb-3">
+          <label for="title" class="form-label">Título de la tarea</label>
+          <input type="text" class="form-control" id="title" formControlName="title" maxlength="255" required
+                 [class.is-invalid]="form.controls.title.touched && form.controls.title.invalid"
+                 [attr.aria-describedby]="form.controls.title.touched && form.controls.title.invalid ? 'edit-title-error' : null">
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <p id="edit-title-error" class="invalid-feedback">Ingresá un título de hasta 255 caracteres.</p>
+          }
+        </div>
+        <app-task-categories [control]="form.controls.category" />
+        <div class="editor-fields mb-3">
+          <div>
+            <label for="estimateHours" class="form-label">Horas estimadas</label>
+            <input type="number" class="form-control" id="estimateHours" formControlName="estimateHours" step="1" max="2147483647" min="1" required
+                   [class.is-invalid]="form.controls.estimateHours.touched && form.controls.estimateHours.invalid"
+                   [attr.aria-describedby]="form.controls.estimateHours.touched && form.controls.estimateHours.invalid ? 'edit-hours-error' : null">
+            @if (form.controls.estimateHours.touched && form.controls.estimateHours.invalid) {
+              <p id="edit-hours-error" class="invalid-feedback">Ingresá un entero entre 1 y 2147483647.</p>
+            }
+          </div>
+          <div>
+            <label for="status" class="form-label">Estado</label>
+            <select id="status" class="form-select" formControlName="status">
+              <option value="TODO">Pendiente</option>
+              <option value="IN_PROGRESS">En progreso</option>
+              <option value="DONE">Completada</option>
+            </select>
+          </div>
+        </div>
+        <label for="assignee" class="form-label">Responsable <span class="text-muted">(opcional)</span></label>
+        <input type="text" class="form-control" id="assignee" formControlName="assignee" maxlength="255">
+      </div>
+
+      <section #places id="lugares" tabindex="-1" aria-label="Lugares de la tarea">
+        <app-task-places [title]="form.controls.title.value ?? ''" [placeId]="selectedPlaceId()"
+                         (placeIdChange)="changePlace($event)" [disabled]="isSaving()" />
+      </section>
+      <section #reminderSection id="recordatorio" tabindex="-1" aria-label="Recordatorio de la tarea">
+        <app-task-reminder [at]="reminderAt()" (atChange)="changeReminder($event)" [disabled]="isSaving()" />
+      </section>
+
+      <div class="nivi-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || isSaving() || reminder()?.checking()">
+          <i class="bi bi-check2" aria-hidden="true"></i>{{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+        <a class="btn btn-outline-secondary" [routerLink]="['/projects', projectId, 'tasks']">Cancelar</a>
+      </div>
+    </form>
+  }
+</section>
