@@ -69,6 +69,41 @@ describe('mobile base screens', () => {
     expect(navigate).toHaveBeenCalledOnce();
   });
 
+  it.each(['antes', 'después'])('conserva Inicio al cerrar el alta %s de la respuesta', momento => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CreateTaskComponent);
+    fixture.componentRef.setInput('projectContext', { id: 12, name: 'Proyecto' });
+    fixture.detectChanges();
+    vi.useFakeTimers();
+    const component = fixture.componentInstance;
+    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.onSubmit();
+    const request = http.expectOne({ url: path, method: 'POST' });
+    if (momento === 'después') request.flush(task);
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    dialog.close = vi.fn();
+    const close: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Cerrar"]');
+    close.click();
+    if (momento === 'antes') request.flush(task);
+    vi.advanceTimersByTime(2000);
+    expect(dialog.close).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('cancela la redirección si se abandona el alta después de guardar', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CreateTaskComponent);
+    fixture.detectChanges();
+    vi.useFakeTimers();
+    const component = fixture.componentInstance;
+    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.onSubmit();
+    http.expectOne({ url: path, method: 'POST' }).flush(task);
+    fixture.destroy();
+    vi.advanceTimersByTime(2000);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('sends explicitly touched fields on retry even when reverted to their original values', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(UpdateTaskComponent);
@@ -236,6 +271,26 @@ describe('mobile base screens', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Comprar tornillos');
     expect(fixture.componentInstance.error()).toBeNull();
+  });
+
+  it('recarga la versión actual de una tarea tras un conflicto al marcarla', () => {
+    const fixture = TestBed.createComponent(TaskListComponent);
+    fixture.detectChanges();
+    http.expectOne(path).flush([{ ...task, version: 1 }]);
+    fixture.detectChanges();
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('[role="checkbox"]');
+    toggle.click();
+    http.expectOne({ url: `${path}/34`, method: 'PUT' }).flush(null, { status: 412, statusText: 'Precondition Failed' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('La tarea cambió');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    const refresh: HTMLButtonElement = fixture.nativeElement.querySelector('.alert button');
+    refresh.click();
+    http.expectOne(path).flush([{ ...task, status: 'DONE', version: 2 }]);
+    fixture.detectChanges();
+    const refreshedToggle: HTMLButtonElement = fixture.nativeElement.querySelector('[role="checkbox"]');
+    expect(refreshedToggle.getAttribute('aria-checked')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('keeps create fields after backend failure and blocks blank titles', () => {

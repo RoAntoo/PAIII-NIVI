@@ -46,7 +46,12 @@
       <button class="btn btn-outline-secondary" type="button" (click)="loadTasks(projectId)">Reintentar</button>
     </div>
   } @else {
-    @if (statusError()) { <p class="alert alert-danger" role="alert">{{ statusError() }}</p> }
+    @if (statusError()) {
+      <div class="alert alert-danger">
+        <p role="alert">{{ statusError() }}</p>
+        <button class="btn btn-outline-secondary" type="button" (click)="loadTasks(projectId)">Actualizar lista</button>
+      </div>
+    }
     <div class="nivi-card">
       @for (task of filteredTasks(); track task.id) {
         <article class="nivi-row task-list-row" [class.is-done]="task.status === 'DONE'">

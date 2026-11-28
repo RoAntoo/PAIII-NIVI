@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, forkJoin, of } from 'rxjs';
@@ -26,6 +26,7 @@ const dateTime = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeSty
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:visibilitychange)': 'refreshClock()', '(window:pageshow)': 'refreshClock()' },
 })
 export class HomeComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
@@ -35,6 +36,7 @@ export class HomeComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly picker = viewChild.required<ElementRef<HTMLDialogElement>>('projectPicker');
+  private readonly now = signal(Date.now());
   private projectRequest?: Subscription;
 
   readonly section: 'home' | 'tasks' | 'reminders' | 'map' = this.route.snapshot.data['section'] ?? 'home';
@@ -72,20 +74,44 @@ export class HomeComponent implements OnInit {
     });
   });
   readonly locatedTasks = computed(() => this.visibleTasks().filter(task => task.placeId));
-  readonly futureReminders = computed(() => this.visibleTasks()
-    .filter(task => task.status !== 'DONE' && task.reminderAt && Date.parse(task.reminderAt) > Date.now())
-    .sort((a, b) => Date.parse(a.reminderAt!) - Date.parse(b.reminderAt!)));
-  readonly pastReminders = computed(() => this.visibleTasks()
-    .filter(task => task.reminderAt && Date.parse(task.reminderAt) <= Date.now())
-    .sort((a, b) => Date.parse(b.reminderAt!) - Date.parse(a.reminderAt!)));
+  readonly futureReminders = computed(() => {
+    const now = this.now();
+    return this.visibleTasks()
+      .filter(task => task.status !== 'DONE' && task.reminderAt && Date.parse(task.reminderAt) > now)
+      .sort((a, b) => Date.parse(a.reminderAt!) - Date.parse(b.reminderAt!));
+  });
+  readonly pastReminders = computed(() => {
+    const now = this.now();
+    return this.visibleTasks()
+      .filter(task => task.reminderAt && Date.parse(task.reminderAt) <= now)
+      .sort((a, b) => Date.parse(b.reminderAt!) - Date.parse(a.reminderAt!));
+  });
   readonly todayTasks = computed(() => {
-    const today = new Date().toDateString();
+    const today = new Date(this.now()).toDateString();
     return this.recentTasks().filter(task => new Date(task.createdAt).toDateString() === today);
   });
   readonly otherRecentTasks = computed(() => {
     const today = new Set(this.todayTasks());
     return this.recentTasks().filter(task => !today.has(task));
   });
+
+  constructor() {
+    if (this.section !== 'home' && this.section !== 'reminders') return;
+    effect(onCleanup => {
+      const now = this.now();
+      let next = new Date(now).setHours(24, 0, 0, 0);
+      for (const task of this.visibleTasks()) {
+        const at = Date.parse(task.reminderAt ?? '');
+        if (at > now && at < next) next = at;
+      }
+      const timer = setTimeout(() => this.now.set(Date.now()), Math.max(0, next - Date.now()));
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  refreshClock(): void {
+    if (document.visibilityState !== 'hidden') this.now.set(Date.now());
+  }
 
   ngOnInit(): void {
     this.load();
@@ -174,6 +200,12 @@ export class HomeComponent implements OnInit {
     this.recentTasks.update(tasks => tasks.map(task => task === original
       ? { ...update, projectId: original.projectId, projectName: original.projectName }
       : task));
+    const completedDelta = Number(update.status === 'DONE') - Number(original.status === 'DONE');
+    if (completedDelta !== 0) {
+      this.projects.update(projects => projects.map(project => project.id === original.projectId
+        ? { ...project, completedTasks: project.completedTasks + completedDelta }
+        : project));
+    }
   }
 
   editLink(task: ListedTask): [string, number, string, number, string] {

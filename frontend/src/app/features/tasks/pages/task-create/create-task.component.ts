@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, ElementRef, afterNextRender, computed, inject, input, output, signal, OnInit, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, OnInit, viewChild } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TaskService } from '../../data-access/task-api.service';
@@ -25,6 +25,7 @@ export class CreateTaskComponent implements OnInit {
   private router = inject(Router);
   private preferences = inject(SettingsService);
   private capabilities = inject(DeviceCapabilitiesService);
+  private readonly destroyRef = inject(DestroyRef);
   private sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
   readonly projectContext = input<{ id: number; name: string }>();
@@ -42,6 +43,8 @@ export class CreateTaskComponent implements OnInit {
   readonly reminderAt = signal<string | null>(null);
   readonly reminder = viewChild(TaskReminderComponent);
   private pendingRequest: TaskRequest | null = null;
+  private discarded = false;
+  private redirectTimer?: ReturnType<typeof setTimeout>;
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
@@ -53,6 +56,7 @@ export class CreateTaskComponent implements OnInit {
 
   constructor() {
     afterNextRender(() => this.sheet().nativeElement.showModal());
+    this.destroyRef.onDestroy(() => this.cancelRedirect());
   }
 
   cancel(event: Event): void {
@@ -61,12 +65,18 @@ export class CreateTaskComponent implements OnInit {
   }
 
   close(): void {
+    this.cancelRedirect();
     this.sheet().nativeElement.close();
     if (this.projectContext()) {
       this.dismissed.emit();
     } else {
       void this.router.navigate(['/projects', this.projectId, 'tasks']);
     }
+  }
+
+  private cancelRedirect(): void {
+    this.discarded = true;
+    clearTimeout(this.redirectTimer);
   }
 
   /** Reads the parent project identifier from the active route. */
@@ -77,7 +87,7 @@ export class CreateTaskComponent implements OnInit {
   /** Validates and creates a task, treating a timeout as an unknown server outcome. */
   onSubmit(): void {
     this.form.markAllAsTouched();
-    if (this.loading() || this.form.invalid || this.successMessage() || this.reminder()?.checking()) return;
+    if (this.discarded || this.loading() || this.form.invalid || this.successMessage() || this.reminder()?.checking()) return;
 
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -100,6 +110,7 @@ export class CreateTaskComponent implements OnInit {
       .createTask(this.projectId, this.pendingRequest)
       .subscribe({
         next: task => {
+          if (this.discarded) return;
           this.unknownOutcome.set(false);
           this.pendingRequest = null;
           this.selectedPlaceId.set(null);
@@ -108,11 +119,12 @@ export class CreateTaskComponent implements OnInit {
           this.successMessage.set(task.syncState ? 'Tarea guardada en el dispositivo. Pendiente de sincronizar.'
             : 'Tarea creada exitosamente. Redirigiendo...');
           this.form.reset({ status: 'TODO', category: 'GENERAL' });
-          setTimeout(() => {
+          this.redirectTimer = setTimeout(() => {
             this.router.navigate(['/projects', this.projectId, 'tasks']);
           }, 2000);
         },
         error: (err) => {
+          if (this.discarded) return;
           this.loading.set(false);
           if (err instanceof TimeoutError || err.status === 0 || err.status >= 500) {
             this.unknownOutcome.set(true);

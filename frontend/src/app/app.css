@@ -11,7 +11,8 @@ ion-content::part(scroll) { scrollbar-width: thin; scrollbar-color: var(--nivi-f
   margin-inline: auto;
   padding: 12px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));
 }
-.app-content:focus { outline: none; }
+.app-content:focus:not(:focus-visible) { outline: none; }
+.app-content:focus-visible { outline: 2px solid var(--nivi-text); outline-offset: -2px; }
 .nivi-header {
   position: relative;
   width: min(100%, 72rem);
