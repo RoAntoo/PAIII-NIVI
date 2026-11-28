@@ -5,14 +5,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { routes } from './app.routes';
 import { environment } from '../environments/environment';
-import { AuthService } from './core/auth/auth.service';
 import { VoiceTasksComponent } from './features/tasks/pages/task-voice/voice-tasks.component';
 
 describe('Feature routes', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [
     provideRouter(routes, withRouterConfig({ paramsInheritanceStrategy: 'always' })),
     provideHttpClient(), provideHttpClientTesting(),
-    { provide: AuthService, useValue: { isAuthenticated: () => true } },
   ] }));
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
@@ -34,14 +32,15 @@ describe('Feature routes', () => {
     expect(manual?.getAttribute('href')).toBe('/projects/12/tasks/new');
   });
 
-  it('protects a voice save from accidental navigation while allowing return to sign-in', async () => {
+  it('protects a voice save from accidental navigation until it finishes', async () => {
     const harness = await RouterTestingHarness.create();
     const voice = await harness.navigateByUrl('/projects/12/tasks/voice', VoiceTasksComponent);
     voice.addRow();
     voice.saving.set(true);
-    await harness.navigateByUrl('/projects/12/tasks', VoiceTasksComponent);
-    await harness.navigateByUrl('/login?returnUrl=%2Fprojects%2F12%2Ftasks%2Fvoice');
-    expect(harness.routeNativeElement?.textContent).toContain('Ingresar a NIVI');
+    expect(await harness.navigateByUrl('/settings', VoiceTasksComponent)).toBe(voice);
+    voice.saving.set(false);
+    await harness.navigateByUrl('/settings');
+    expect(harness.routeNativeElement?.textContent).toContain('Ajustes');
   });
 });
 

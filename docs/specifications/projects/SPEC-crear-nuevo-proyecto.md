@@ -1,4 +1,4 @@
-> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md). Autenticación: POST /auth/login y JWT Bearer para proyectos y tareas.
+> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md).
 
 # SPEC: Crear un nuevo proyecto
 
@@ -6,11 +6,10 @@
 Crear un nuevo proyecto.
 
 **Descripción general:**
-El usuario autenticado puede crear un nuevo proyecto ingresando su nombre, fechas de inicio y fin, estado y una descripción. Esto permite inicializar el contenedor para futuras tareas.
+El usuario puede crear un nuevo proyecto ingresando su nombre, fechas de inicio y fin, estado y una descripción. Esto permite inicializar el contenedor para futuras tareas.
 
 **Endpoints involucrados:**
 POST /projects
-- Auth: Bearer token en header Authorization.
 - Request body: { "id": null, "name": "...", "startDate": "...", "endDate": "...", "status": "...", "description": "..." }
 - Response: 201 Created con body ProjectResponse
 - Errores: 400 Bad Request (errores de validación), 409 Conflict (nombre duplicado).
@@ -22,7 +21,7 @@ POST /projects
 - Todos los campos requeridos deben estar presentes.
 
 **Lineamientos técnicos:**
-Standalone components, Angular 17, Reactive Forms (para manejar las validaciones de fechas), HttpClient con interceptor JWT para la autenticación, manejo de estado de carga/error con Signals. Estilos de maquetado e interfaz basados en Bootstrap 5 (integrado mediante CDN en index.html para optimizar el peso del bundle).
+Componentes standalone, Reactive Forms para validar fechas, HttpClient para la API y Signals para el estado de carga y error. Estilos de maquetado e interfaz basados en Bootstrap 5.
 
 **Lineamientos de diseño visual:**
 - **Paleta de colores:** Se utiliza el tema estándar de Bootstrap 5. Color primario (`bg-primary`, `btn-primary`) para encabezados y acciones principales.

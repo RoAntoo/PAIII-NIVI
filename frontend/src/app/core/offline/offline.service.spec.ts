@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -8,7 +9,6 @@ import { environment } from '../../../environments/environment';
 import { ProjectService } from '../../features/projects/data-access/project-api.service';
 import { TaskService } from '../../features/tasks/data-access/task-api.service';
 import { TaskDto } from '../../features/tasks/domain/task.models';
-import { AuthService } from '../auth/auth.service';
 import { ReminderService } from '../device/reminder.service';
 import { DEFAULT_SETTINGS, SettingsService } from '../settings/settings.service';
 import { LocalData } from './local-data';
@@ -24,24 +24,20 @@ describe('offline task operations', () => {
   } as const;
   const saved = { ...payload, id: 7, version: 0, projectId: 2, createdAt: '2026-01-01T12:00:00Z', finishedAt: null };
   let connected: boolean;
-  let account: string;
   let tasks: TaskService;
   let offline: OfflineService;
   let http: HttpTestingController;
-  let login: object;
+  const settings = signal({ ...DEFAULT_SETTINGS, enableOfflineMode: true });
 
   beforeEach(() => {
     connected = true;
-    account = crypto.randomUUID();
-    login = {};
+    settings.set({ ...DEFAULT_SETTINGS, enableOfflineMode: true });
+    vi.stubGlobal('indexedDB', new IDBFactory());
     vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => connected);
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(withInterceptors([offlineInterceptor])), provideHttpClientTesting(),
-      { provide: AuthService, useValue: {
-        username: () => account, offlineAccount: () => account, isAuthenticated: () => true, currentSession: () => login,
-      } },
-      { provide: SettingsService, useValue: { loaded: signal(true), settings: signal({ ...DEFAULT_SETTINGS, enableOfflineMode: true }) } },
-      { provide: ReminderService, useValue: { account: () => account, observe: async () => {} } },
+      { provide: SettingsService, useValue: { loaded: signal(true), settings } },
+      { provide: ReminderService, useValue: { observe: async () => {} } },
     ] });
     tasks = TestBed.inject(TaskService);
     offline = TestBed.inject(OfflineService);
@@ -51,6 +47,7 @@ describe('offline task operations', () => {
   afterEach(() => {
     http.verify();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   async function download(rows: TaskDto[]): Promise<void> {
@@ -98,13 +95,14 @@ describe('offline task operations', () => {
     expect(await oldRead).toMatchObject({ version: 2, title: 'Última versión' });
   });
 
-  it('rejects a delayed response from a prior session even for the same account', async () => {
+  it('does not cache a delayed response after offline mode is disabled', async () => {
     const read = firstValueFrom(tasks.getTask(2, 7));
-    const check = expect(read).rejects.toThrow('La sesión cambió');
+    const check = expect(read).rejects.toThrow('El modo sin conexión se desactivó');
     const old = await vi.waitFor(() => http.expectOne({ url: url + '/7', method: 'GET' }));
-    login = {};
+    settings.set({ ...DEFAULT_SETTINGS, enableOfflineMode: false });
     old.flush(saved);
     await check;
+    settings.set({ ...DEFAULT_SETTINGS, enableOfflineMode: true });
     connected = false;
     await expect(firstValueFrom(tasks.getTask(2, 7))).rejects.toThrow('todavía no está guardada');
   });
@@ -128,7 +126,7 @@ describe('offline task operations', () => {
     await firstValueFrom(tasks.updateTask(2, local.id, { title: 'Comprar tornillos', status: 'DONE' }));
     http.expectNone(url);
     const reopened = new LocalData();
-    const restored = await reopened.change(`tasks:${environment.apiUrl}:${account}`, emptyQueue, queue => ({
+    const restored = await reopened.read(`tasks:${reopened.scope}`, emptyQueue, queue => ({
       pending: queue.pending.length, tasks: visibleTasks(queue, 2),
     }));
     expect(restored.pending).toBe(2);
@@ -147,6 +145,23 @@ describe('offline task operations', () => {
     expect(await firstValueFrom(tasks.getTasksByProjectId(2))).toEqual([
       expect.objectContaining({ id: 7, version: 1, title: 'Comprar tornillos', source: 'OCR', category: 'COMPRAS' }),
     ]);
+  });
+
+  it('reopens a previously saved queue after clearing the old access data', async () => {
+    const legacyScope = `nivi.device-account:${environment.apiUrl}`;
+    const legacyQueue = `tasks:${environment.apiUrl}:previous-user`;
+    const storage = TestBed.inject(LocalData);
+    await storage.change(legacyQueue, emptyQueue, queue => { queue.projectsLoaded[2] = true; });
+    localStorage.setItem(legacyScope, 'previous-user');
+    sessionStorage.setItem('nivi.session', 'old access data');
+    try {
+      const reopened = new LocalData();
+      expect(sessionStorage.getItem('nivi.session')).toBeNull();
+      expect(await reopened.read(`tasks:${reopened.scope}`, emptyQueue, queue => queue.projectsLoaded[2])).toBe(true);
+    } finally {
+      localStorage.removeItem(legacyScope);
+      sessionStorage.removeItem('nivi.session');
+    }
   });
 
   it('reuses the creation key after a server failure and keeps a deleted task hidden after replay', async () => {
@@ -270,7 +285,7 @@ describe('offline task operations', () => {
     http.expectNone(recentUrl);
   });
 
-  it.each([[400, 'error'], [412, 'conflict']] as const)('keeps an HTTP %s result visible as %s', async (status, state) => {
+  it.each([[400, 'error'], [401, 'error'], [412, 'conflict']] as const)('keeps an HTTP %s result visible as %s', async (status, state) => {
     await download([saved]);
     connected = false;
     await firstValueFrom(tasks.updateTask(2, 7, { title: 'Edición local' }, 0));

@@ -6,7 +6,7 @@ La referencia vigente es la implementación local del **PR 01**. El [diagnóstic
 
 - Angular standalone 21.2.8, Ionic Angular 9.0.10, TypeScript 5.9; RouterOutlet de Angular y ejecución sin Zone.js.
 - Java 21, Spring Boot 3.5.7, JPA/Hibernate, H2. El dominio sigue independiente de Spring/JPA/Jackson.
-- Cuenta única configurada por entorno, JWT de una hora, sesión en sessionStorage, rutas protegidas y token enviado solo a la API configurada. Sin registro, refresh token ni separación por propietario.
+- NIVI abre directamente en Inicio. Las pantallas y la API están disponibles sin usuario ni contraseña.
 - Proyectos con CRUD, filtros y contadores agregados. Home conserva limit=3 y consulta de cuatro tareas recientes.
 - Tareas con CRUD completo, categoría, origen, estados TODO/IN_PROGRESS/DONE y fecha de completado. Completar de nuevo conserva la fecha; reabrir la borra. No se permite crear, editar ni borrar tareas de proyectos cerrados.
 - Textos de hasta 255 caracteres, horas enteras positivas, actualizaciones parciales y borrado confirmado. Assignee omitido conserva el valor; null lo elimina.

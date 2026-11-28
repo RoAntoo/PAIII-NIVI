@@ -6,13 +6,11 @@ Java 21, Spring Boot 3.5.7 y Maven Wrapper. Ver el [estado vigente](../docs/ESTA
 
 Desde backend/, ejecutar ./mvnw verify y ./mvnw spring-boot:run. En Windows usar mvnw.cmd con JAVA_HOME al JDK 21. El build puede aislarse con -Dnivi.build.directory=target-audit.
 
-Para ejecutar la aplicación son obligatorias AUTH_USERNAME, AUTH_PASSWORD (al menos 12 caracteres y hasta 72 bytes UTF-8) y AUTH_JWT_SECRET (al menos 32 bytes aleatorios). No hay valores de acceso por defecto. Las pruebas proporcionan su propia configuración y usan H2 en memoria.
+La API está disponible sin credenciales para los clientes con acceso al servidor. CORS permite únicamente los orígenes configurados y acepta `Content-Type`, `If-Match` y `X-Task-Operation-Id`. Las pruebas usan H2 en memoria.
 
-## Autenticación
+### Azure App Service
 
-POST /auth/login recibe {username, password} y devuelve {accessToken, tokenType, expiresAt, username}. El JWT usa HS256, emisor nivi y duración de una hora. La respuesta tiene Cache-Control: no-store. Los demás endpoints requieren Authorization: Bearer <token>; un token inválido o vencido devuelve 401. CORS permite únicamente los orígenes configurados y acepta Authorization y Content-Type.
-
-La cuenta local es única y se configura en el servidor. No hay registro, refresh tokens, revocación de tokens emitidos ni autorización por propietario. Cerrar sesión borra el token del navegador; un token emitido conserva validez hasta expirar. Cambiar la clave de firma invalida los tokens anteriores. Usar HTTPS en el despliegue.
+Publicá el JAR de `target/` en App Service con Java 21 SE. Configurá `SPRING_PROFILES_ACTIVE=azure`, `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` en las variables de entorno del App Service. Usá una URL JDBC de PostgreSQL con TLS y guardá la contraseña en Azure. El perfil crea las tablas e índices de una base nueva sin cargar datos. Configurá `CORS_ALLOWED_ORIGINS` con los orígenes de los clientes, incluido `https://localhost` para Android. [Configuración de Java en App Service](https://learn.microsoft.com/azure/app-service/configure-language-java) · [TLS en Azure Database for PostgreSQL](https://learn.microsoft.com/azure/postgresql/security/security-tls-how-to-connect)
 
 ## API de proyectos y tareas
 
@@ -37,6 +35,6 @@ SERVER_PORT (8081), DB_URL (H2 de archivo local), DB_USERNAME, DB_PASSWORD, DDL_
 
 El script H2 endurece columnas y normaliza el estado histórico COMPLETED a DONE. Conserva finishedAt y, cuando falta, usa createdAt si existe; no inventa una fecha si ambas son desconocidas. Las verificaciones se ejecutan con bases temporales, sin modificar la base persistente del usuario.
 
-El núcleo no depende de Spring, JPA ni Jackson. Los adaptadores convierten entidades a objetos independientes de la sesión. La consulta individual de proyecto conserva sus tareas; los listados devuelven ProjectSummary con contadores. Las transacciones abarcan las operaciones HTTP y los adaptadores de persistencia. Las pruebas incluyen contrato HTTP, JWT real, cascada, rollback, restricciones de esquema y consultas sin hidratación de entidades.
+El núcleo no depende de Spring, JPA ni Jackson. Los adaptadores convierten entidades a objetos del dominio. La consulta individual de proyecto conserva sus tareas y los listados devuelven ProjectSummary con contadores. Las transacciones abarcan las operaciones HTTP y los adaptadores de persistencia. Las pruebas incluyen contrato HTTP, CORS, cascada, rollback, restricciones de esquema y consultas sin hidratación de entidades.
 
 El SQL de arranque es específico de H2 y no reemplaza un sistema de migraciones versionadas. PR 01 agrega db/pr01-task-metadata.sql, repetible y aditivo, y un rollback manual en db/rollback/. Respaldar antes de actualizar: el rollback conserva tareas pero elimina los nuevos metadatos. No se cambió de motor de datos.

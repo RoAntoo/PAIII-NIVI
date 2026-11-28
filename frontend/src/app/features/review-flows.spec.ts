@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ProjectCreateComponent } from './projects/pages/project-create/project-create.component';
 import { UpdateTaskComponent } from './tasks/pages/task-edit/update-task.component';
 import { ProjectListComponent } from './projects/pages/project-list/project-list.component';
 import { HomeComponent } from './home/pages/home/home.component';
-import { routes } from '../app.routes';
+import { appConfig } from '../app.config';
 import { environment } from '../../environments/environment';
 import { of } from 'rxjs';
 
@@ -96,14 +96,18 @@ describe('project and task flows', () => {
   });
 });
 
-describe('protected routes', () => {
-  it('redirects anonymous visits to login while preserving the requested route', async () => {
-    sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+describe('startup route', () => {
+  it('opens Home and loads server data without credentials', async () => {
+    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/projects/12/tasks');
-    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fprojects%2F12%2Ftasks');
-    expect(harness.routeNativeElement?.textContent).toContain('Ingresar a NIVI');
-    TestBed.inject(HttpTestingController).verify();
+    await harness.navigateByUrl('/', HomeComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const projects = http.expectOne(`${api}/projects?limit=3`);
+    expect(projects.request.headers.has('Authorization')).toBe(false);
+    projects.flush([project]);
+    http.expectOne(`${api}/projects/recent-tasks`).flush([]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain(project.name);
+    http.verify();
   });
 });

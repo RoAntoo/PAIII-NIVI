@@ -2,9 +2,7 @@ import { Injectable, InjectionToken, computed, inject, signal } from '@angular/c
 import { Router } from '@angular/router';
 import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { ActionPerformed, LocalNotifications, LocalNotificationsPlugin } from '@capacitor/local-notifications';
-import { environment } from '../../../environments/environment';
 import { TaskDto } from '../../features/tasks/domain/task.models';
-import { AuthService } from '../auth/auth.service';
 import { LocalData } from '../offline/local-data';
 import { SettingsService } from '../settings/settings.service';
 
@@ -18,6 +16,7 @@ interface Reminder {
 
 interface Reminders {
   nextId: number;
+  // Field name retained for previously saved records.
   accounts: Record<string, Record<string, Reminder>>;
 }
 
@@ -46,14 +45,13 @@ export const REMINDER_DRIVER = new InjectionToken<NotificationDriver | null>('NI
 export class ReminderService {
   private readonly router = inject(Router);
   private readonly storage = inject(LocalData);
-  private readonly auth = inject(AuthService);
   private readonly settings = inject(SettingsService);
   private readonly driver = inject(REMINDER_DRIVER);
   private reconciling = Promise.resolve();
   private listening = false;
   readonly problem = signal('');
   readonly enabled = computed(() => !!this.driver && this.settings.loaded() && this.settings.settings().enableReminders);
-  readonly account = computed(() => this.auth.username() || this.auth.deviceAccount());
+  private readonly scope = `api:${this.storage.scope}`;
 
   async requestPermission(): Promise<boolean> {
     if (!this.driver || !this.enabled()) return false;
@@ -74,11 +72,11 @@ export class ReminderService {
     }).catch(() => this.problem.set('No se pudo iniciar la apertura de recordatorios.'));
   }
 
-  async observe(account: string, project: number, taskId: number | undefined, method: string, body: unknown): Promise<void> {
-    if (!this.driver || !account) return;
+  async observe(project: number, taskId: number | undefined, method: string, body: unknown): Promise<void> {
+    if (!this.driver) return;
     try {
       await this.storage.change('reminders', emptyReminders, data => {
-        const reminders = data.accounts[this.scope(account)] ??= {};
+        const reminders = data.accounts[this.scope] ??= {};
         const rows = (Array.isArray(body) ? body : body ? [body] : []) as TaskDto[];
         if (method === 'DELETE') {
           for (const [key, item] of Object.entries(reminders)) {
@@ -117,15 +115,12 @@ export class ReminderService {
     return this.reconciling;
   }
 
-  private scope(account: string): string { return `api:${environment.apiUrl}:${account}`; }
-
   private async apply(): Promise<void> {
     const driver = this.driver;
     if (!driver) return;
-    const account = this.account();
-    const reminders = account && this.enabled() && (await driver.checkPermissions()).display === 'granted'
+    const reminders = this.enabled() && (await driver.checkPermissions()).display === 'granted'
       ? await this.storage.read('reminders', emptyReminders, state =>
-        Object.values(state.accounts[this.scope(account)] ?? {}))
+        Object.values(state.accounts[this.scope] ?? {}))
       : [];
     const [registered, delivered] = await Promise.all([driver.getPending(), driver.getDeliveredNotifications()]);
     // Android keeps delivered entries in the plugin registry until dismissal.
@@ -142,7 +137,7 @@ export class ReminderService {
       const current = registered.notifications.find(notification => notification.id === item.id);
       return current?.extra?.at !== item.at || current.body !== item.title;
     });
-    if (schedules.length && this.account() === account && this.enabled()) {
+    if (schedules.length && this.enabled()) {
       await driver.schedule({ notifications: schedules.map(item => ({
         id: item.id, title: 'Recordatorio de NIVI', body: item.title,
         extra: { at: item.at },
@@ -154,10 +149,8 @@ export class ReminderService {
   }
 
   private async open(id: number): Promise<void> {
-    const account = this.account();
-    if (!account) return;
     const target = await this.storage.read('reminders', emptyReminders, state =>
-      Object.values(state.accounts[this.scope(account)] ?? {}).find(item => item.id === id));
+      Object.values(state.accounts[this.scope] ?? {}).find(item => item.id === id));
     if (target) {
       await this.router.navigate(['/projects', target.project, 'tasks', target.task, 'edit'], {
         queryParams: { fromReminder: 1 },

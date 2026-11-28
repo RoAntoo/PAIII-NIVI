@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../auth/auth.service';
+import { RouterLink } from '@angular/router';
 import { ReminderService } from '../device/reminder.service';
 import { SettingsService } from '../settings/settings.service';
 import { OfflineService } from './offline.service';
@@ -15,10 +14,7 @@ import { PendingOperation } from './task-queue';
     '(document:visibilitychange)': 'resume()',
   },
   template: `
-    @if (offline.account()) {
-      @if (!auth.hasSession()) {
-        <div class="alert alert-info">Acceso local. <a routerLink="/login" [queryParams]="{ returnUrl: router.url }">Iniciá sesión para sincronizar</a>.</div>
-      }
+    @if (offline.enabled()) {
       @if (offline.summary().length || offline.syncing() || offline.problem()) {
         <section class="alert alert-secondary" aria-label="Sincronización de tareas">
           <p role="status">
@@ -40,7 +36,7 @@ import { PendingOperation } from './task-queue';
               </div>
             }
           }
-          <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="offline.syncing() || !auth.hasSession()"
+          <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="offline.syncing()"
                   (click)="retry()">Reintentar sincronización</button>
         </section>
       }
@@ -50,17 +46,13 @@ import { PendingOperation } from './task-queue';
 })
 export class SyncStatusComponent {
   readonly offline = inject(OfflineService);
-  readonly auth = inject(AuthService);
-  readonly router = inject(Router);
   readonly reminders = inject(ReminderService);
   private readonly settings = inject(SettingsService);
 
   constructor() {
     this.reminders.start();
     effect(() => {
-      this.offline.account();
-      this.auth.hasSession();
-      this.reminders.account();
+      this.offline.enabled();
       this.reminders.enabled();
       const loaded = this.settings.loaded();
       if (loaded) untracked(() => this.resume());

@@ -2,12 +2,12 @@
 
 NIVI clasifica el título de una tarea en el dispositivo. Si activás **Sugerencias de lugares** en Ajustes, al crear o editar una tarea en Android vas a ver una sugerencia para ferreterías, laboratorios o farmacias cuando corresponda. «Retirar los análisis» requiere que confirmes el sentido clínico con la acción **Buscar cerca**. **No me interesa** descarta la sugerencia para esa categoría hasta salir del formulario.
 
-La integración usa Angular 21, TypeScript, Ionic 9, Capacitor 8.6.0 y el plugin Geolocation 8.2.5. El backend existente usa Java 21, Spring Boot 3.5.7, JPA/Hibernate, H2 y autenticación JWT. Se conservan las rutas de tareas y proyectos. [Configuración de Android](android-setup.md) · [Geolocation para Capacitor](https://capacitorjs.com/docs/apis/geolocation)
+La integración usa Angular 21, TypeScript, Ionic 9, Capacitor 8.6.0 y el plugin Geolocation 8.2.5. El backend usa Java 21, Spring Boot 3.5.7, JPA/Hibernate y H2. [Configuración de Android](android-setup.md) · [Geolocation para Capacitor](https://capacitorjs.com/docs/apis/geolocation)
 
 ## Configurar el proveedor
 
 1. En un proyecto de Google Cloud con facturación, habilitá **Places API (New)** y creá una clave de servidor. Restringila a esa API y, si el backend tiene una IP de salida fija, también a esa IP.
-2. Definí `GOOGLE_PLACES_API_KEY` en el entorno del proceso del backend, junto con las variables JWT y de CORS. El archivo `backend/.env.example` enumera las variables. El backend puede arrancar sin la clave y, en ese caso, las búsquedas devuelven `503 PLACES_UNCONFIGURED`.
+2. Definí `GOOGLE_PLACES_API_KEY` en el entorno del proceso del backend. El archivo `backend/.env.example` enumera las variables, incluida la de CORS. El backend puede arrancar sin la clave y, en ese caso, las búsquedas devuelven `503 PLACES_UNCONFIGURED`.
 3. Configurá las cuotas por método en Cloud y alertas de presupuesto. La máscara de campos activa los SKU **Nearby Search Pro** y **Place Details Pro**. Revisá la tabla oficial para el área de facturación. [Uso y cuotas](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing) · [Precios](https://developers.google.com/maps/billing-and-pricing/pricing)
 
 Un proveedor de puntos de interés basado en OpenStreetMap es una alternativa si se cambia la implementación de `PlacesProvider`, la atribución y el formato de los identificadores guardados.
@@ -18,7 +18,7 @@ El módulo pide acceso a la ubicación aproximada en primer plano al tocar **Bus
 
 ## Contrato y cuotas del backend
 
-| Operación autenticada | Comportamiento |
+| Operación | Comportamiento |
 | --- | --- |
 | `POST /places/nearby` | Cuerpo JSON con `lat`, `lng`, `category` y `radius` entero en metros de 500 a 5000. Devuelve hasta 8 lugares o `[]`. |
 | `GET /places/{id}` | Recupera los datos actuales del lugar al tocar **Ver lugar asociado**. La operación usa el identificador del establecimiento. |

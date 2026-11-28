@@ -1,4 +1,4 @@
-> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md). Autenticación: POST /auth/login y JWT Bearer para proyectos y tareas.
+> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md).
 
 # SPEC: Página de Inicio (Home) y Barra de Navegación Global
 

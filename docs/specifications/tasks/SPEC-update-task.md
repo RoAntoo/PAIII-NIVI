@@ -1,4 +1,4 @@
-> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md). Autenticación: POST /auth/login y JWT Bearer para proyectos y tareas.
+> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md).
 
 # SPEC.md — Feature: Actualizar una tarea
 
@@ -52,7 +52,7 @@ Response 409: violación de regla de negocio
 - **Routing:** ruta `/projects/:projectId/tasks/:taskId/edit`. Los params se leen con `ActivatedRoute`.
 - **Estado de carga:** signals locales para `isLoading`, `isSaving` y `errorMessage`.
 - **Estilos:** Bootstrap 5 (cargado de forma global vía CDN de jsDelivr en `index.html` para evitar dependencias locales npm y no sobrecargar el bundle final).
-- **Errores HTTP:** el interceptor JWT de `frontend/src/app/core/auth/` maneja el token; el componente solo maneja los errores de respuesta (400, 404, 409) mostrando el mensaje del backend.
+- El componente muestra el mensaje del backend cuando la API responde con un error (400, 404, 409).
 - **Navegación post-guardado:** redirigir a `/projects/:projectId/tasks` (listado de tareas del proyecto) al completar exitosamente.
 
 ---
