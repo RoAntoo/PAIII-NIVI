@@ -1,18 +1,18 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TaskService } from '../../data-access/task-api.service';
-import { TaskResponse, TaskStatus, TaskCategory, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '../../domain/task.models';
+import { TaskResponse, TaskStatus, TaskCategory, TASK_CATEGORY_LABELS } from '../../domain/task.models';
 import { TaskPlacesComponent } from '../task-places/task-places.component';
 import { TaskReminderComponent } from '../task-reminder/task-reminder.component';
+import { TaskCategoriesComponent } from '../../ui/task-categories.component';
 
 @Component({
   selector: 'app-update-task',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TaskPlacesComponent, TaskReminderComponent],
+  imports: [ReactiveFormsModule, RouterLink, TaskPlacesComponent, TaskReminderComponent, TaskCategoriesComponent],
   templateUrl: './update-task.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './update-task.component.css'
@@ -23,12 +23,14 @@ export class UpdateTaskComponent implements OnInit {
   private fb = inject(FormBuilder);
   private taskService = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly placesSection = viewChild<ElementRef<HTMLElement>>('places');
+  private readonly reminderSection = viewChild<ElementRef<HTMLElement>>('reminderSection');
   private loadRequest?: Subscription;
   private saveRequest?: Subscription;
 
   projectId!: number;
   taskId!: number;
-  readonly categories = TASK_CATEGORIES;
   readonly categoryLabels = TASK_CATEGORY_LABELS;
 
   // Estado local con signals
@@ -93,6 +95,14 @@ export class UpdateTaskComponent implements OnInit {
           category: task.category,
         });
         this.isLoading.set(false);
+        const fragment = this.route.snapshot.fragment;
+        if (fragment === 'lugares' || fragment === 'recordatorio') {
+          afterNextRender(() => {
+            const target = (fragment === 'lugares' ? this.placesSection() : this.reminderSection())?.nativeElement;
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'start' });
+          }, { injector: this.injector });
+        }
       },
       error: (err) => {
         if (err.status === 404 && this.route.snapshot.queryParamMap?.get('fromReminder')) {

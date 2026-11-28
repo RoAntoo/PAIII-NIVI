@@ -20,7 +20,7 @@ describe('project and task flows', () => {
   beforeEach(() => {
     const params = convertToParamMap({ projectId: '12', taskId: '34' });
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } }] });
+      { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params, data: {} } } }] });
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => { http.verify(); vi.useRealTimers(); });
@@ -89,8 +89,8 @@ describe('project and task flows', () => {
     const fixture = TestBed.createComponent(HomeComponent); fixture.detectChanges();
     http.expectOne(`${api}/projects?limit=3`).flush([project]);
     http.expectOne(`${api}/projects/recent-tasks`).flush([]); fixture.detectChanges();
-    const progress = fixture.nativeElement.querySelector('[role=progressbar]');
-    expect(progress.getAttribute('aria-valuenow')).toBe('67');
+    const progress: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
+    expect(progress.value).toBe(67);
     expect(fixture.nativeElement.textContent).toContain('2 de 3 tareas completadas');
     expect(fixture.componentInstance.progress({ ...project, status: 'ACTIVE', totalTasks: 0, completedTasks: 0 })).toBe(0);
   });

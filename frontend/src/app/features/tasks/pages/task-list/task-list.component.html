@@ -1,154 +1,89 @@
-<div class="task-container">
-      <div class="header-section flex-wrap gap-2">
-        <h2><i class="bi bi-folder-check text-mint"></i> Tareas del Proyecto</h2>
-        <div class="d-flex flex-wrap gap-2">
-          @if (projectId && canDictate()) {
-            <a class="btn btn-outline-secondary align-content-center" [routerLink]="['/projects', projectId, 'tasks', 'voice']">
-              <i class="bi bi-mic" aria-hidden="true"></i> Dictar tarea
-            </a>
-          }
-          @if (projectId && canScanPhoto()) {
-            <a class="btn btn-outline-secondary align-content-center" [routerLink]="['/projects', projectId, 'tasks', 'ocr']">
-              <i class="bi bi-camera" aria-hidden="true"></i> Escanear lista (OCR)
-            </a>
-          }
-          @if (projectId && canScanQr()) {
-            <a class="btn btn-outline-secondary align-content-center" [routerLink]="['/projects', projectId, 'tasks', 'qr']">
-              <i class="bi bi-qr-code-scan" aria-hidden="true"></i> Escanear QR
-            </a>
-          }
-          <a class="btn-create" [routerLink]="['/projects', projectId, 'tasks', 'new']">
-            <i class="bi bi-plus-lg"></i> Nueva Tarea
-          </a>
-        </div>
+<section class="nivi-narrow" aria-labelledby="task-list-title">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/tasks" aria-label="Volver a tareas por proyecto"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+    <h1 class="flex-grow-1" id="task-list-title">Tareas del proyecto</h1>
+  </header>
+  @if (projectId) {
+    <nav class="nivi-actions mb-3" aria-label="Agregar tareas">
+      <a class="btn btn-primary" [routerLink]="['/projects', projectId, 'tasks', 'new']"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva tarea</a>
+      <button type="button" class="btn btn-outline-secondary" (click)="methods.showModal()"><i class="bi bi-mic" aria-hidden="true"></i> Otros métodos</button>
+    </nav>
+    <dialog #methods class="nivi-sheet" aria-labelledby="method-title">
+      <app-task-method-picker (choose)="methods.close()" />
+    </dialog>
+  }
+
+  @if (!loading() && !error() && tasks().length) {
+    <section class="nivi-card surface-pad mb-3" aria-labelledby="progress-title">
+      <div class="section-heading">
+        <h2 class="h3" id="progress-title">Progreso del proyecto</h2>
+        <span class="small text-muted">{{ completedTasks() }} de {{ totalTasks() }} completadas</span>
       </div>
+      <progress class="task-progress" [value]="progressPercentage()" max="100" aria-labelledby="progress-title"></progress>
+      <dl class="task-totals">
+        <div><dt>Pendientes</dt><dd>{{ todoCount() }}</dd></div>
+        <div><dt>En progreso</dt><dd>{{ inProgressCount() }}</dd></div>
+        <div><dt>Completadas</dt><dd>{{ doneCount() }}</dd></div>
+      </dl>
+    </section>
+  }
 
-      <!-- Dashboard de Progreso -->
-      @if (!loading() && !error() && tasks().length > 0) {
-        <div class="dashboard-card">
-          <div class="progress-info">
-            <div class="progress-text">
-              <span class="progress-title"><i class="bi bi-activity text-mint"></i> Progreso del Proyecto</span>
-              <span class="progress-stats">
-                <strong>{{ completedTasks() }}</strong> de <strong>{{ totalTasks() }}</strong> completadas
-              </span>
-            </div>
-            <div class="progress-bar-container">
-              <div class="progress-bar-fill" [style.width.%]="progressPercentage()">
-                <span class="percentage-label">{{ progressPercentage() }}%</span>
-              </div>
-            </div>
-          </div>
-          
-          <div class="counters-grid">
-            <div class="counter-card todo-card">
-              <span class="counter-icon">📝</span>
-              <div class="counter-details">
-                <span class="counter-count">{{ todoCount() }}</span>
-                <span class="counter-label">Pendientes</span>
-              </div>
-            </div>
-            <div class="counter-card in-progress-card">
-              <span class="counter-icon">⚡</span>
-              <div class="counter-details">
-                <span class="counter-count">{{ inProgressCount() }}</span>
-                <span class="counter-label">En Progreso</span>
-              </div>
-            </div>
-            <div class="counter-card done-card">
-              <span class="counter-icon">✅</span>
-              <div class="counter-details">
-                <span class="counter-count">{{ doneCount() }}</span>
-                <span class="counter-label">Completadas</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
+  <div class="mb-3">
+    <label class="form-label" for="statusFilter"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrar por estado</label>
+    <select class="form-select" id="statusFilter" (change)="onFilterChange($event)">
+      <option value="TODAS">Todas las tareas</option>
+      <option value="TODO">Pendiente</option>
+      <option value="IN_PROGRESS">En progreso</option>
+      <option value="DONE">Completada</option>
+    </select>
+  </div>
 
-      <div class="filter-and-actions">
-        <div class="filter-section">
-          <label for="statusFilter" class="fw-semibold">
-            <i class="bi bi-funnel text-pink"></i> Filtrar por estado: 
-          </label>
-          <select id="statusFilter" (change)="onFilterChange($event)">
-            <option value="TODAS">Todas las tareas</option>
-            <option value="TODO">Pendiente</option>
-            <option value="IN_PROGRESS">En Progreso</option>
-            <option value="DONE">Completada</option>
-          </select>
-        </div>
-        <a class="btn-back" routerLink="/projects">
-          <i class="bi bi-arrow-left"></i> Volver a Proyectos
-        </a>
-      </div>
-
-      @if (loading()) {
-        <div class="loading-container">
-          <div class="spinner"></div>
-          <p class="loading">Cargando tareas...</p>
-        </div>
-      }
-
-      @if (error()) {
-        <div class="error-card">
-          <i class="bi bi-exclamation-triangle-fill"></i>
-          <p>{{ error() }}</p>
-          <button class="btn btn-outline-secondary" type="button" (click)="loadTasks(projectId)">Reintentar</button>
-        </div>
-      }
-
-      @if (!loading() && !error()) {
-        @if (filteredTasks().length > 0) {
-          <div class="task-grid">
-            @for (task of filteredTasks(); track task.id) {
-              <div class="task-card">
-                <div class="card-content">
-                  <div class="card-header-task">
-                    <h3>{{ task.title }}</h3>
-                    @if (task.syncState === 'pending') { <span class="badge text-bg-secondary">Pendiente de sincronizar</span> }
-                    @if (task.syncState === 'error') { <span class="badge text-bg-danger">Error de sincronización</span> }
-                    @if (task.syncState === 'conflict') { <span class="badge text-bg-warning">Conflicto de sincronización</span> }
-                    <span class="badge {{ task.status | lowercase }}">{{ task.status === 'TODO' ? 'Pendiente' : task.status === 'IN_PROGRESS' ? 'En Progreso' : 'Completada' }}</span>
-                  </div>
-                  <div class="task-info">
-                    <div class="info-item"><span><strong>Categoría:</strong> {{ categoryLabels[task.category] }}</span></div>
-                    <div class="info-item">
-                      <i class="bi bi-clock text-pink"></i>
-                      <span><strong>Estimación:</strong> {{ task.estimateHours }} hs</span>
-                    </div>
-                    <div class="info-item">
-                      <i class="bi bi-person text-mint"></i>
-                      <span><strong>Asignado:</strong> {{ task.assignee || 'Sin asignar' }}</span>
-                    </div>
-                    <div class="info-item">
-                      <i class="bi bi-calendar-check text-muted"></i>
-                      <span><strong>Finalizado:</strong> {{ task.finishedAt ? task.finishedAt : 'En curso' }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="card-actions">
-                  <a class="btn-edit" [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']">
-                    <i class="bi bi-pencil-square"></i> Editar Tarea
-                  </a>
-                  <button type="button" class="btn btn-outline-danger w-100 mt-2" [disabled]="isDeleting()"
-                          [attr.aria-label]="'Eliminar tarea ' + task.title" (click)="requestDelete(task)">Eliminar</button>
-                </div>
-              </div>
+  @if (loading()) {
+    <p class="nivi-card nivi-note" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando tareas…</p>
+  } @else if (error()) {
+    <div class="error-card alert alert-danger" role="alert">
+      <p><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ error() }}</p>
+      <button class="btn btn-outline-secondary" type="button" (click)="loadTasks(projectId)">Reintentar</button>
+    </div>
+  } @else {
+    @if (statusError()) { <p class="alert alert-danger" role="alert">{{ statusError() }}</p> }
+    <div class="nivi-card">
+      @for (task of filteredTasks(); track task.id) {
+        <article class="nivi-row task-list-row" [class.is-done]="task.status === 'DONE'">
+          <app-task-status-toggle [task]="task" [projectId]="+projectId"
+            (updated)="updateTask($event)" (failed)="statusError.set($event)" />
+          <div class="row-copy">
+            <h2 class="h3 task-title"><a [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']">{{ task.title }}</a></h2>
+            <p class="task-meta">
+              {{ task.status === 'TODO' ? 'Pendiente' : task.status === 'IN_PROGRESS' ? 'En progreso' : 'Completada' }}
+              · {{ categoryLabels[task.category] }} · {{ task.estimateHours }} h
+            </p>
+            <p class="task-meta">
+              {{ task.assignee || 'Sin asignar' }}
+              @if (task.finishedAt) { · Finalizada el {{ task.finishedAt }} }
+            </p>
+            @if (task.syncState) {
+              <span class="nivi-chip">{{ task.syncState === 'pending' ? 'Pendiente de sincronizar' : task.syncState === 'error' ? 'Error de sincronización' : 'Conflicto de sincronización' }}</span>
             }
           </div>
-        } @else {
-          <div class="empty-state">
-            <i class="bi bi-clipboard-x text-pink"></i>
-            @if (tasks().length === 0) {
-              <p>Este proyecto aún no tiene tareas creadas.</p>
-            } @else {
-              <p>No hay tareas que coincidan con el estado seleccionado.</p>
-            }
+          <div class="task-actions">
+            <a class="icon-button" [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']"
+               [attr.aria-label]="'Editar ' + task.title"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+            <button class="icon-button text-danger" type="button" [disabled]="isDeleting()"
+                    [attr.aria-label]="'Eliminar tarea ' + task.title" (click)="requestDelete(task)">
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+            </button>
           </div>
-        }
+        </article>
+      } @empty {
+        <p class="nivi-note">
+          {{ tasks().length ? 'No hay tareas con el estado seleccionado.' : 'Este proyecto todavía no tiene tareas.' }}
+        </p>
       }
     </div>
+  }
+  <a class="text-action mt-2" routerLink="/projects"><i class="bi bi-folder2-open" aria-hidden="true"></i> Ver proyectos</a>
+</section>
 
 @if (pendingDelete(); as task) {
   <app-confirmation-modal title="Eliminar tarea" [message]="'¿Querés eliminar «' + task.title + '»?'"

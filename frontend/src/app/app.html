@@ -1,50 +1,52 @@
 <ion-app>
-<ion-header>
-<ion-toolbar>
-<nav class="navbar navbar-custom shadow-sm" aria-label="Navegación principal">
-  <div class="container d-flex justify-content-between align-items-center">
+  <ion-header class="ion-no-border">
+    <div class="header-surface">
+      <div class="nivi-header">
+        <details class="nivi-menu" #menu (keydown.escape)="closeMenu(menu); menuToggle.focus()">
+          <summary #menuToggle class="icon-button" aria-label="Menú">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </summary>
+          <nav class="nivi-menu-panel" aria-label="Menú">
+            <a routerLink="/projects" (click)="closeMenu(menu)"><i class="bi bi-folder2-open" aria-hidden="true"></i> Proyectos</a>
+            <a routerLink="/projects/new" (click)="closeMenu(menu)"><i class="bi bi-folder-plus" aria-hidden="true"></i> Nuevo proyecto</a>
+            <a routerLink="/settings" (click)="closeMenu(menu)"><i class="bi bi-gear" aria-hidden="true"></i> Ajustes</a>
+          </nav>
+        </details>
 
-    <a class="navbar-brand-custom fw-bold mb-0" routerLink="/">
-      <span class="logo-icon">🌱</span> NIVI
-    </a>
-
-    <ul class="nav nav-links-custom gap-2 m-0 p-0">
-      <li class="nav-item">
-        <a class="nav-link-custom"
-           routerLink="/"
-           routerLinkActive="active-link-custom"
-           [routerLinkActiveOptions]="{exact: true}">
-          Inicio
+        <a class="nivi-brand" routerLink="/" (click)="closeMenu(menu)">
+          <span class="nivi-wordmark"><img src="nivi/marca.svg" width="37" height="37" alt="">NIVI</span>
+          <span class="nivi-tagline">Tu gestor inteligente de tareas</span>
         </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link-custom"
-           routerLink="/projects"
-           routerLinkActive="active-link-custom">
-          Proyectos
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link-custom btn-new-project-nav"
-           routerLink="/projects/new"
-           routerLinkActive="active-link-custom">
-          + Nuevo Proyecto
-        </a>
-      </li>
-      <li class="nav-item d-flex align-items-center">
-        <a class="nav-link-custom" routerLink="/settings" routerLinkActive="active-link-custom">Ajustes</a>
-      </li>
-    </ul>
 
-  </div>
-</nav>
-</ion-toolbar>
-</ion-header>
+        <a class="icon-button header-bell" routerLink="/reminders" aria-label="Recordatorios" (click)="closeMenu(menu)">
+          <i class="bi bi-bell" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </ion-header>
 
-<ion-content>
-<main class="container app-content">
-  <app-sync-status />
-  <router-outlet></router-outlet>
-</main>
-</ion-content>
+  <ion-content (click)="closeMenu(menu)">
+    <main #main class="app-content" tabindex="-1">
+      <app-sync-status />
+      <router-outlet />
+    </main>
+  </ion-content>
+
+  <ion-footer class="ion-no-border">
+    <nav class="bottom-nav" aria-label="Navegación principal" (click)="closeMenu(menu)">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" ariaCurrentWhenActive="page">
+        <span class="tab-icon"><i class="bi" [class.bi-house-door-fill]="section() === ''" [class.bi-house-door]="section() !== ''" aria-hidden="true"></i></span>
+        <span>Inicio</span>
+      </a>
+      <a routerLink="/tasks" [class.active]="section() === 'tasks'" [attr.aria-current]="section() === 'tasks' ? 'location' : null">
+        <span class="tab-icon"><i class="bi bi-list-task" aria-hidden="true"></i></span><span>Tareas</span>
+      </a>
+      <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <span class="tab-icon"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span><span>Recordatorios</span>
+      </a>
+      <a routerLink="/map" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <span class="tab-icon"><i class="bi bi-map" aria-hidden="true"></i></span><span>Mapa</span>
+      </a>
+    </nav>
+  </ion-footer>
 </ion-app>

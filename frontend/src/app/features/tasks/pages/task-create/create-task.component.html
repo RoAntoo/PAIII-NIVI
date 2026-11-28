@@ -1,69 +1,70 @@
-<div class="container mt-4">
-  <div class="row justify-content-center">
-    <div class="col-md-6">
-      <h2 class="mb-4">Nueva Tarea</h2>
+<dialog #sheet class="nivi-sheet" aria-labelledby="create-task-title" (cancel)="cancel($event)">
+  <header class="sheet-heading">
+    <h1 id="create-task-title"><i class="bi bi-clipboard-plus" aria-hidden="true"></i> Nueva tarea</h1>
+    <button type="button" class="icon-button" aria-label="Cerrar" autofocus (click)="close()">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+  @if (projectContext(); as project) { <p class="small text-muted">{{ project.name }}</p> }
 
-      @if (successMessage()) {
-        <div class="alert alert-success">{{ successMessage() }}</div>
+  @if (successMessage()) { <p class="alert alert-success" role="status">{{ successMessage() }}</p> }
+  @if (errorMessage()) { <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p> }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="mb-3">
+      <label for="title" class="form-label">Título de la tarea</label>
+      <textarea class="form-control" id="title" formControlName="title" maxlength="255" rows="2"
+                placeholder="Escribí la tarea…" required [class.is-invalid]="form.controls.title.invalid && form.controls.title.touched"
+                [attr.aria-describedby]="form.controls.title.invalid && form.controls.title.touched ? 'create-title-error' : null"></textarea>
+      @if (form.controls.title.invalid && form.controls.title.touched) {
+        <p id="create-title-error" class="invalid-feedback">Ingresá un título de hasta 255 caracteres.</p>
       }
-
-      @if (errorMessage()) {
-        <div class="alert alert-danger">{{ errorMessage() }}</div>
-      }
-
-      <form [formGroup]="form" (ngSubmit)="onSubmit()">
-
-        <div class="mb-3">
-          <label for="title" class="form-label">Título *</label>
-          <input type="text" class="form-control" id="title" formControlName="title" maxlength="255"
-                 [class.is-invalid]="form.controls.title.invalid && form.controls.title.touched">
-          @if (form.controls.title.invalid && form.controls.title.touched) {
-            <div class="invalid-feedback">El título es obligatorio, no puede contener solo espacios y admite hasta 255 caracteres.</div>
-          }
-        </div>
-
-        <app-task-places [title]="form.controls.title.value ?? ''" [(placeId)]="selectedPlaceId"
-                         [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
-
-        <app-task-reminder [(at)]="reminderAt" [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
-
-        <div class="mb-3">
-          <label for="estimateHours" class="form-label">Horas estimadas *</label>
-          <input type="number" class="form-control" id="estimateHours" formControlName="estimateHours" step="1" max="2147483647"
-                 [class.is-invalid]="form.controls.estimateHours.invalid && form.controls.estimateHours.touched">
-          @if (form.controls.estimateHours.invalid && form.controls.estimateHours.touched) {
-            <div class="invalid-feedback">Ingresá un entero entre 1 y 2147483647.</div>
-          }
-        </div>
-
-        <div class="mb-3">
-          <label for="assignee" class="form-label">Responsable</label>
-          <input type="text" class="form-control" id="assignee" formControlName="assignee" maxlength="255">
-        </div>
-
-        <div class="mb-3">
-          <label for="status" class="form-label">Estado *</label>
-          <select class="form-select" id="status" formControlName="status">
-            <option value="TODO">Pendiente</option>
-            <option value="IN_PROGRESS">En progreso</option>
-            <option value="DONE">Completada</option>
-          </select>
-        </div>
-
-          <div class="mb-3">
-            <label for="category" class="form-label">Categoría</label>
-            <select id="category" class="form-select" formControlName="category">
-              @for (category of categories; track category) { <option [value]="category">{{ categoryLabels[category] }}</option> }
-            </select>
-          </div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-primary" [disabled]="loading() || successMessage() !== null || reminder()?.checking()">
-            @if (loading()) { Guardando... } @else if (unknownOutcome()) { Comprobar guardado } @else { Crear Tarea }
-          </button>
-          <a class="btn btn-outline-secondary" [routerLink]="['/projects', projectId, 'tasks']">Cancelar</a>
-        </div>
-
-      </form>
     </div>
-  </div>
-</div>
+
+    @if (!loading() && !unknownOutcome() && !successMessage() && (canDictate() || canScanPhoto())) {
+      <nav class="nivi-actions alternate-methods mb-3" aria-label="Otros métodos de carga">
+        @if (canDictate()) {
+          <a class="btn btn-outline-primary" [routerLink]="['/projects', projectId, 'tasks', 'voice']"><i class="bi bi-mic" aria-hidden="true"></i> Dictar por voz</a>
+        }
+        @if (canScanPhoto()) {
+          <a class="btn btn-outline-primary" [routerLink]="['/projects', projectId, 'tasks', 'ocr']"><i class="bi bi-camera" aria-hidden="true"></i> Escanear lista (OCR)</a>
+        }
+      </nav>
+    }
+
+    <app-task-categories [control]="form.controls.category" />
+
+    <div class="editor-fields mb-3">
+      <div>
+        <label for="estimateHours" class="form-label">Horas estimadas</label>
+        <input type="number" class="form-control" id="estimateHours" formControlName="estimateHours" step="1" min="1" max="2147483647"
+               required [class.is-invalid]="form.controls.estimateHours.invalid && form.controls.estimateHours.touched"
+               [attr.aria-describedby]="form.controls.estimateHours.invalid && form.controls.estimateHours.touched ? 'create-hours-error' : null">
+        @if (form.controls.estimateHours.invalid && form.controls.estimateHours.touched) {
+          <p id="create-hours-error" class="invalid-feedback">Ingresá un entero entre 1 y 2147483647.</p>
+        }
+      </div>
+      <div>
+        <label for="status" class="form-label">Estado</label>
+        <select class="form-select" id="status" formControlName="status" required>
+          <option value="TODO">Pendiente</option>
+          <option value="IN_PROGRESS">En progreso</option>
+          <option value="DONE">Completada</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="assignee" class="form-label">Responsable <span class="text-muted">(opcional)</span></label>
+      <input type="text" class="form-control" id="assignee" formControlName="assignee" maxlength="255">
+    </div>
+
+    <app-task-places [title]="form.controls.title.value ?? ''" [(placeId)]="selectedPlaceId"
+                     [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
+    <app-task-reminder [(at)]="reminderAt" [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
+
+    <button type="submit" class="btn btn-primary w-100" [disabled]="loading() || successMessage() !== null || reminder()?.checking()">
+      <i class="bi bi-check2" aria-hidden="true"></i>
+      @if (loading()) { Guardando… } @else if (unknownOutcome()) { Comprobar guardado } @else { Guardar tarea }
+    </button>
+  </form>
+</dialog>

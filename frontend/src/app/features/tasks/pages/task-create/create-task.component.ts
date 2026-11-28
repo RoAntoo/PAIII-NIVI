@@ -1,16 +1,19 @@
-import { Component, ChangeDetectionStrategy, inject, signal, OnInit, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ElementRef, afterNextRender, computed, inject, input, output, signal, OnInit, viewChild } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TaskService } from '../../data-access/task-api.service';
-import { TaskRequest, TaskStatus, TaskCategory, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '../../domain/task.models';
+import { TaskRequest, TaskStatus, TaskCategory } from '../../domain/task.models';
 import { TimeoutError } from 'rxjs';
 import { TaskPlacesComponent } from '../task-places/task-places.component';
 import { TaskReminderComponent } from '../task-reminder/task-reminder.component';
+import { TaskCategoriesComponent } from '../../ui/task-categories.component';
+import { DeviceCapabilitiesService, OCR_MODULE, VOICE_MODULE } from '../../../../core/device/device-capabilities.service';
+import { SettingsService } from '../../../../core/settings/settings.service';
 
 @Component({
   selector: 'app-create-task',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TaskPlacesComponent, TaskReminderComponent],
+  imports: [ReactiveFormsModule, RouterLink, TaskPlacesComponent, TaskReminderComponent, TaskCategoriesComponent],
   templateUrl: './create-task.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './create-task.component.css'
@@ -20,10 +23,17 @@ export class CreateTaskComponent implements OnInit {
   private taskService = inject(TaskService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private preferences = inject(SettingsService);
+  private capabilities = inject(DeviceCapabilitiesService);
+  private sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
+  readonly projectContext = input<{ id: number; name: string }>();
+  readonly dismissed = output<void>();
   projectId!: number;
-  readonly categories = TASK_CATEGORIES;
-  readonly categoryLabels = TASK_CATEGORY_LABELS;
+  readonly canDictate = computed(() => this.preferences.loaded()
+    && this.capabilities.moduleAvailable(VOICE_MODULE, this.preferences.settings()));
+  readonly canScanPhoto = computed(() => this.preferences.loaded()
+    && this.capabilities.moduleAvailable(OCR_MODULE, this.preferences.settings()));
   loading = signal(false);
   errorMessage = signal<string | null>(null);
   successMessage = signal<string | null>(null);
@@ -41,9 +51,27 @@ export class CreateTaskComponent implements OnInit {
     category: ['GENERAL' as TaskCategory, Validators.required],
   });
 
+  constructor() {
+    afterNextRender(() => this.sheet().nativeElement.showModal());
+  }
+
+  cancel(event: Event): void {
+    event.preventDefault();
+    this.close();
+  }
+
+  close(): void {
+    this.sheet().nativeElement.close();
+    if (this.projectContext()) {
+      this.dismissed.emit();
+    } else {
+      void this.router.navigate(['/projects', this.projectId, 'tasks']);
+    }
+  }
+
   /** Reads the parent project identifier from the active route. */
   ngOnInit(): void {
-    this.projectId = Number(this.route.snapshot.paramMap.get('projectId'));
+    this.projectId = this.projectContext()?.id ?? Number(this.route.snapshot.paramMap.get('projectId'));
   }
 
   /** Validates and creates a task, treating a timeout as an unknown server outcome. */

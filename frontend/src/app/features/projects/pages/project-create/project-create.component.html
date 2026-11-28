@@ -1,79 +1,72 @@
-<div class="container mt-4">
-  <div class="row justify-content-center">
-    <div class="col-md-8">
-      <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-          <h4 class="mb-0">Crear Nuevo Proyecto</h4>
-        </div>
-        <div class="card-body">
+<section class="nivi-narrow" aria-labelledby="new-project-title">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/projects" aria-label="Volver a proyectos"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+    <h1 class="flex-grow-1" id="new-project-title">Nuevo proyecto</h1>
+  </header>
+  <div class="nivi-card surface-pad">
+    <div *ngIf="error()" class="alert alert-danger" role="alert">
+      {{ error() }}
+    </div>
 
-          <div *ngIf="error()" class="alert alert-danger" role="alert">
-            {{ error() }}
-          </div>
+    <div *ngIf="success()" class="alert alert-success" role="alert">
+      {{ success() }}
+    </div>
 
-          <div *ngIf="success()" class="alert alert-success" role="alert">
-            {{ success() }}
-          </div>
+    <form [formGroup]="projectForm" (ngSubmit)="onSubmit()">
 
-          <form [formGroup]="projectForm" (ngSubmit)="onSubmit()">
-
-            <div class="mb-3">
-              <label for="name" class="form-label fw-bold">Nombre del Proyecto</label>
-              <input type="text" class="form-control" id="name" formControlName="name" maxlength="255" placeholder="Ej: Rediseño del sitio web" />
-              <div class="text-danger small mt-1" *ngIf="projectForm.get('name')?.touched && projectForm.get('name')?.invalid">
-                El nombre es obligatorio, no puede contener solo espacios y admite hasta 255 caracteres.
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="startDate" class="form-label fw-bold">Fecha de Inicio</label>
-                <input type="date" class="form-control" id="startDate" formControlName="startDate" />
-                <div class="text-danger small mt-1" *ngIf="projectForm.get('startDate')?.touched && projectForm.get('startDate')?.hasError('required')">
-                  Requerido.
-                </div>
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label for="endDate" class="form-label fw-bold">Fecha de Fin</label>
-                <input type="date" class="form-control" id="endDate" formControlName="endDate" />
-                <div class="text-danger small mt-1" *ngIf="projectForm.get('endDate')?.touched && projectForm.get('endDate')?.hasError('required')">
-                  Requerido.
-                </div>
-                <div class="text-danger small mt-1" *ngIf="projectForm.hasError('endBeforeStart') && (projectForm.get('endDate')?.touched || projectForm.get('startDate')?.touched)">
-                  La fecha de fin no puede ser anterior a la de inicio.
-                </div>
-                <div class="text-danger small mt-1" *ngIf="projectForm.hasError('endBeforeToday') && projectForm.get('endDate')?.touched">
-                  Al crear un proyecto, la fecha de fin no puede ser anterior a hoy.
-                </div>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="status" class="form-label fw-bold">Estado</label>
-              <select class="form-select" id="status" formControlName="status">
-                <option value="PLANNED">Planeado</option>
-                <option value="ACTIVE">Activo</option>
-                <option value="CLOSED">Cerrado</option>
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label for="description" class="form-label fw-bold">Descripción (opcional, hasta 255 caracteres)</label>
-              <textarea class="form-control" rows="3" id="description" formControlName="description" maxlength="255" placeholder="Agregá detalles adicionales del proyecto..."></textarea>
-            </div>
-
-            <div class="d-flex justify-content-end gap-2 mt-4">
-              <button type="button" class="btn btn-outline-secondary" routerLink="/projects">Cancelar</button>
-              <button type="submit" class="btn btn-primary" [disabled]="projectForm.invalid || loading()">
-                <span *ngIf="loading()" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Guardar Proyecto
-              </button>
-            </div>
-          </form>
-
+      <div class="mb-3">
+        <label for="name" class="form-label fw-bold">Nombre del proyecto</label>
+        <input type="text" class="form-control" id="name" formControlName="name" maxlength="255" placeholder="Ej: Rediseño del sitio web" />
+        <div class="text-danger small mt-1" *ngIf="projectForm.get('name')?.touched && projectForm.get('name')?.invalid">
+          El nombre es obligatorio, no puede contener solo espacios y admite hasta 255 caracteres.
         </div>
       </div>
-    </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="startDate" class="form-label fw-bold">Fecha de inicio</label>
+          <input type="date" class="form-control" id="startDate" formControlName="startDate" />
+          <div class="text-danger small mt-1" *ngIf="projectForm.get('startDate')?.touched && projectForm.get('startDate')?.hasError('required')">
+            Requerido.
+          </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label for="endDate" class="form-label fw-bold">Fecha de fin</label>
+          <input type="date" class="form-control" id="endDate" formControlName="endDate" />
+          <div class="text-danger small mt-1" *ngIf="projectForm.get('endDate')?.touched && projectForm.get('endDate')?.hasError('required')">
+            Requerido.
+          </div>
+          <div class="text-danger small mt-1" *ngIf="projectForm.hasError('endBeforeStart') && (projectForm.get('endDate')?.touched || projectForm.get('startDate')?.touched)">
+            La fecha de fin no puede ser anterior a la de inicio.
+          </div>
+          <div class="text-danger small mt-1" *ngIf="projectForm.hasError('endBeforeToday') && projectForm.get('endDate')?.touched">
+            Al crear un proyecto, la fecha de fin no puede ser anterior a hoy.
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="status" class="form-label fw-bold">Estado</label>
+        <select class="form-select" id="status" formControlName="status">
+          <option value="PLANNED">Planificado</option>
+          <option value="ACTIVE">Activo</option>
+          <option value="CLOSED">Cerrado</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label for="description" class="form-label fw-bold">Descripción (opcional, hasta 255 caracteres)</label>
+        <textarea class="form-control" rows="3" id="description" formControlName="description" maxlength="255" placeholder="Agregá detalles adicionales del proyecto..."></textarea>
+      </div>
+
+      <div class="nivi-actions mt-4">
+        <button type="button" class="btn btn-outline-secondary" routerLink="/projects">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="projectForm.invalid || loading()">
+          <span *ngIf="loading()" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Guardar proyecto
+        </button>
+      </div>
+    </form>
   </div>
-</div>
+</section>

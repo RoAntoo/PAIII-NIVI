@@ -19,7 +19,6 @@ import { dateValidator } from '../../validators/project-dates';
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './project-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './project-create.component.css'
 })
 export class ProjectCreateComponent {
   private fb = inject(FormBuilder);

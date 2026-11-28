@@ -1,94 +1,191 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { DeviceCapabilitiesService, OCR_MODULE, PLACE_MODULE, QR_MODULE, VOICE_MODULE } from '../../../../core/device/device-capabilities.service';
+import { SettingsService } from '../../../../core/settings/settings.service';
 import { ProjectService } from '../../../projects/data-access/project-api.service';
-
 import { ProjectResponse } from '../../../projects/domain/project.models';
 import { TaskService } from '../../../tasks/data-access/task-api.service';
-import { TaskResponse } from '../../../tasks/domain/task.models';
-import { forkJoin } from 'rxjs';
+import { PLACE_LABELS, classifyIntent } from '../../../tasks/domain/intent-classifier';
+import { CreateTaskComponent } from '../../../tasks/pages/task-create/create-task.component';
+import { TASK_CATEGORY_LABELS, TaskResponse } from '../../../tasks/domain/task.models';
+import { TaskStatusToggleComponent } from '../../../tasks/ui/task-status-toggle.component';
 
-interface RecentTaskItem extends TaskResponse {
+interface ListedTask extends TaskResponse {
   projectName: string;
   projectId: number;
 }
 
+const dateTime = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+
 @Component({
   selector: 'app-home',
-  standalone: true,
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, TaskStatusToggleComponent, CreateTaskComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent implements OnInit {
-  private projectService = inject(ProjectService);
-  private taskService = inject(TaskService);
-  error = signal<string | null>(null);
+  private readonly projectService = inject(ProjectService);
+  private readonly taskService = inject(TaskService);
+  private readonly preferences = inject(SettingsService);
+  private readonly capabilities = inject(DeviceCapabilitiesService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly picker = viewChild.required<ElementRef<HTMLDialogElement>>('projectPicker');
+  private projectRequest?: Subscription;
 
-  projects = signal<ProjectResponse[]>([]);
-  recentTasks = signal<RecentTaskItem[]>([]);
-  loading = signal<boolean>(false);
+  readonly section: 'home' | 'tasks' | 'reminders' | 'map' = this.route.snapshot.data['section'] ?? 'home';
+  readonly error = signal('');
+  readonly statusError = signal('');
+  readonly loading = signal(true);
+  readonly projects = signal<ProjectResponse[]>([]);
+  readonly recentTasks = signal<ListedTask[]>([]);
+  readonly categories = TASK_CATEGORY_LABELS;
+  readonly placeCategory = classifyIntent;
+  readonly modules = { voice: VOICE_MODULE, ocr: OCR_MODULE, qr: QR_MODULE };
+  readonly captureActions = [
+    { route: 'voice', label: 'Dictar tarea', icon: 'mic' },
+    { route: 'ocr', label: 'Escanear lista (OCR)', icon: 'camera' },
+    { route: 'qr', label: 'Escanear QR', icon: 'qr-code-scan' },
+  ] as const;
+  readonly pickerAction = signal<'new' | keyof typeof this.modules>('new');
+  readonly creatingIn = signal<ProjectResponse | null>(null);
+  readonly pickerLoading = signal(false);
+  readonly pickerError = signal('');
+  readonly selectableProjects = signal<ProjectResponse[] | null>(null);
+  readonly chosenProject = signal<number | null>(null);
+  readonly projectTasks = signal<ListedTask[]>([]);
+  readonly projectLoading = signal(false);
+  readonly projectError = signal('');
+  readonly placesEnabled = computed(() => this.preferences.loaded()
+    && this.capabilities.moduleAvailable(PLACE_MODULE, this.preferences.settings()));
+
+  private readonly visibleTasks = computed(() => this.chosenProject() ? this.projectTasks() : this.recentTasks());
+  readonly suggestions = computed(() => {
+    if (!this.placesEnabled()) return [];
+    return this.visibleTasks().flatMap(task => {
+      const intent = task.status !== 'DONE' && !task.placeId ? classifyIntent(task.title) : null;
+      return intent ? [{ task, label: PLACE_LABELS[intent.category] }] : [];
+    });
+  });
+  readonly locatedTasks = computed(() => this.visibleTasks().filter(task => task.placeId));
+  readonly futureReminders = computed(() => this.visibleTasks()
+    .filter(task => task.status !== 'DONE' && task.reminderAt && Date.parse(task.reminderAt) > Date.now())
+    .sort((a, b) => Date.parse(a.reminderAt!) - Date.parse(b.reminderAt!)));
+  readonly pastReminders = computed(() => this.visibleTasks()
+    .filter(task => task.reminderAt && Date.parse(task.reminderAt) <= Date.now())
+    .sort((a, b) => Date.parse(b.reminderAt!) - Date.parse(a.reminderAt!)));
+  readonly todayTasks = computed(() => {
+    const today = new Date().toDateString();
+    return this.recentTasks().filter(task => new Date(task.createdAt).toDateString() === today);
+  });
+  readonly otherRecentTasks = computed(() => {
+    const today = new Set(this.todayTasks());
+    return this.recentTasks().filter(task => !today.has(task));
+  });
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
     this.loading.set(true);
-    forkJoin({projects: this.projectService.getProjects(3), recent: this.taskService.getRecentTasks()}).subscribe({
-      next: ({projects, recent}) => {
+    this.error.set('');
+    const allProjects = this.section !== 'home';
+    forkJoin({
+      projects: this.projectService.getProjects(allProjects ? undefined : 3),
+      recent: this.section === 'tasks' ? of([]) : this.taskService.getRecentTasks(),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ projects, recent }) => {
         this.projects.set(projects);
-        this.recentTasks.set(recent.map(item => ({...item.task, projectId: item.projectId, projectName: item.projectName})));
+        this.recentTasks.set(recent.map(({ task, projectId, projectName }) => ({ ...task, projectId, projectName })));
+        if (allProjects) this.selectableProjects.set(projects);
         this.loading.set(false);
       },
-      error: () => {this.error.set('No se pudo cargar el inicio. Intentá nuevamente.'); this.loading.set(false);}
+      error: () => {
+        this.error.set('No se pudo cargar esta pantalla. Revisá la conexión y volvé a intentar.');
+        this.loading.set(false);
+      },
     });
   }
 
-  progress(project: ProjectResponse): number {
-    return project.totalTasks > 0 ? Math.round(project.completedTasks / project.totalTasks * 100) : 0;
+  available(action: keyof typeof this.modules): boolean {
+    return this.preferences.loaded() && this.capabilities.moduleAvailable(this.modules[action], this.preferences.settings());
   }
 
-  getStatusLabel(status: string): string {
-    switch (status) {
-      case 'PLANNED':
-        return 'Planificado';
-      case 'ACTIVE':
-        return 'En progreso';
-      case 'CLOSED':
-        return 'Cerrado';
-      default:
-        return status;
-    }
+  openPicker(action: 'new' | keyof typeof this.modules): void {
+    this.pickerAction.set(action);
+    this.picker().nativeElement.showModal();
+    if (this.selectableProjects() === null && !this.pickerLoading()) this.loadPickerProjects();
   }
 
-  getStatusClass(status: string): string {
-    return status.toLowerCase();
+  closePicker(): void {
+    this.picker().nativeElement.close();
   }
 
-  getTaskStatusLabel(status: string): string {
-    switch (status) {
-      case 'TODO':
-        return 'Pendiente';
-      case 'IN_PROGRESS':
-        return 'En progreso';
-      case 'DONE':
-        return 'Completada';
-      default:
-        return status;
-    }
+  createIn(project: ProjectResponse): void {
+    this.closePicker();
+    this.creatingIn.set(project);
   }
 
-  formatDate(dateStr: string): string {
-    if (!dateStr) return '';
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }) + ' ' + date.toLocaleTimeString('es-ES', {
-        hour: '2-digit',
-        minute: '2-digit',
+  loadPickerProjects(): void {
+    this.pickerLoading.set(true);
+    this.pickerError.set('');
+    this.projectService.getProjects().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: projects => {
+        this.selectableProjects.set(projects);
+        this.pickerLoading.set(false);
+      },
+      error: () => {
+        this.pickerError.set('No se pudieron cargar los proyectos.');
+        this.pickerLoading.set(false);
+      },
+    });
+  }
+
+  selectProject(value: string): void {
+    this.projectRequest?.unsubscribe();
+    this.projectError.set('');
+    this.projectTasks.set([]);
+    this.projectLoading.set(false);
+    const id = Number(value);
+    this.chosenProject.set(id || null);
+    const project = this.projects().find(item => item.id === id);
+    if (!project) return;
+    this.projectLoading.set(true);
+    this.projectRequest = this.taskService.getTasksByProjectId(id)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: tasks => {
+          this.projectTasks.set(tasks.map(task => ({ ...task, projectId: id, projectName: project.name })));
+          this.projectLoading.set(false);
+        },
+        error: () => {
+          this.projectError.set('No se pudieron cargar las tareas del proyecto.');
+          this.projectLoading.set(false);
+        },
       });
-    } catch {
-      return dateStr;
-    }
+  }
+
+  updateTask(original: ListedTask, update: TaskResponse): void {
+    this.statusError.set('');
+    this.recentTasks.update(tasks => tasks.map(task => task === original
+      ? { ...update, projectId: original.projectId, projectName: original.projectName }
+      : task));
+  }
+
+  editLink(task: ListedTask): [string, number, string, number, string] {
+    return ['/projects', task.projectId, 'tasks', task.id, 'edit'];
+  }
+
+  progress(project: ProjectResponse): number {
+    return project.totalTasks ? Math.round(project.completedTasks / project.totalTasks * 100) : 0;
+  }
+
+  formatDate(value: string): string {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? dateTime.format(date) : '';
   }
 }

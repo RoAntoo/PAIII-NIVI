@@ -10,19 +10,18 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LowerCasePipe } from '@angular/common';
 import { TaskService } from '../../data-access/task-api.service';
 import { TaskResponse, TASK_CATEGORY_LABELS } from '../../domain/task.models';
 import { ConfirmationModalComponent } from '../../../../shared/ui/confirmation-modal/confirmation-modal.component';
-import { DeviceCapabilitiesService, OCR_MODULE, QR_MODULE, VOICE_MODULE } from '../../../../core/device/device-capabilities.service';
-import { SettingsService } from '../../../../core/settings/settings.service';
 import { OfflineService } from '../../../../core/offline/offline.service';
+import { TaskStatusToggleComponent } from '../../ui/task-status-toggle.component';
+import { TaskMethodPickerComponent } from '../../ui/task-method-picker.component';
 
 @Component({
   selector: 'app-task-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LowerCasePipe, RouterLink, ConfirmationModalComponent],
+  imports: [RouterLink, ConfirmationModalComponent, TaskStatusToggleComponent, TaskMethodPickerComponent],
   templateUrl: './task-list.component.html',
   styleUrl: './task-list.component.css',
 })
@@ -31,8 +30,6 @@ export class TaskListComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private preferences = inject(SettingsService);
-  private capabilities = inject(DeviceCapabilitiesService);
   private offline = inject(OfflineService);
   private lastSyncChange = this.offline.changes();
 
@@ -44,12 +41,7 @@ export class TaskListComponent implements OnInit {
       if (this.projectId) untracked(() => this.loadTasks(this.projectId));
     });
   }
-  readonly canDictate = computed(() => this.preferences.loaded()
-    && this.capabilities.moduleAvailable(VOICE_MODULE, this.preferences.settings()));
-  readonly canScanPhoto = computed(() => this.preferences.loaded()
-    && this.capabilities.moduleAvailable(OCR_MODULE, this.preferences.settings()));
-  readonly canScanQr = computed(() => this.preferences.loaded()
-    && this.capabilities.moduleAvailable(QR_MODULE, this.preferences.settings()));
+  readonly statusError = signal('');
   readonly pendingDelete = signal<TaskResponse | null>(null);
   readonly isDeleting = signal(false);
   readonly deleteError = signal<string | null>(null);
@@ -86,6 +78,11 @@ export class TaskListComponent implements OnInit {
     );
   });
 
+  updateTask(updated: TaskResponse): void {
+    this.statusError.set('');
+    this.tasks.update(tasks => tasks.map(task => task.id === updated.id ? updated : task));
+  }
+
   /** Reads the parent project and loads its tasks or reports an invalid route. */
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('projectId');
@@ -102,6 +99,7 @@ export class TaskListComponent implements OnInit {
   loadTasks(projectId: string): void {
     this.loading.set(true);
     this.error.set(null);
+    this.statusError.set('');
 
     this.taskService.getTasksByProjectId(projectId).subscribe({
       next: (data) => {
