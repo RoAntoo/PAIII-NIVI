@@ -22,11 +22,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.PRECONDITION_FAILED)
                 .body(new ErrorResponse("Precondition Failed", "Task changed since it was loaded", "TASK_CONFLICT"));
     }
-    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
-    public ResponseEntity<ErrorResponse> invalidCredentials(Exception ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ErrorResponse("Unauthorized", "Invalid username or password"));
-    }
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class, org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> malformed(Exception ex) {
         return ResponseEntity.badRequest().body(new ErrorResponse("Bad Request", "Invalid request data"));

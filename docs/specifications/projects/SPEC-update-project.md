@@ -1,4 +1,4 @@
-> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md). Autenticación: POST /auth/login y JWT Bearer para proyectos y tareas.
+> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md).
 
 # SPEC.md — Editar proyecto existente
 
@@ -15,7 +15,6 @@ de los proyectos actualizada sin necesidad de eliminar y recrear.
 ## Endpoints involucrados
 
 ### PUT /projects/{projectId}
-- **Auth:** Bearer token en header `Authorization`
 - **Request body:**
 ```json
 {
@@ -49,7 +48,7 @@ de los proyectos actualizada sin necesidad de eliminar y recrear.
 - **Formulario:** Reactive Forms — validaciones síncronas en cliente (required, dateRange)
   y manejo de errores asincrónicos desde el servidor (409, 400)
 - **Estilos:** Bootstrap 5 (cargado de forma global vía CDN de jsDelivr en `index.html` para evitar dependencias locales npm y no duplicar estilos en el bundle)
-- **Comunicación:** `HttpClient` con interceptor JWT en `frontend/src/app/core/auth/auth.interceptor.ts`
+- La comunicación con la API usa `HttpClient`.
 - **Servicio:** `ProjectService` en `frontend/src/app/features/projects/data-access/` — método `updateProject(projectId, dto)`
 - **Routing:** ruta `/projects/:projectId/edit`; al guardar con éxito redirigir a `/projects` o al
   detalle del proyecto

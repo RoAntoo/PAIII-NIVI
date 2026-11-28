@@ -1,4 +1,4 @@
-> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md). Autenticación: POST /auth/login y JWT Bearer para proyectos y tareas.
+> Contrato vigente complementado por [ESTADO_ACTUAL.md](../../ESTADO_ACTUAL.md).
 
 # SPEC: Eliminar un proyecto existente
 
@@ -10,7 +10,6 @@ El usuario puede eliminar un proyecto directamente desde el listado de proyectos
 
 **Endpoints involucrados:**
 DELETE /projects/{projectId}
-- **Auth:** Bearer token en header `Authorization`.
 - **Response 200 OK / 204 No Content:** Proyecto eliminado exitosamente.
 - **Response 404 Not Found:** El proyecto con el ID especificado no existe o ya fue eliminado.
 
@@ -38,7 +37,7 @@ DELETE /projects/{projectId}
 1. Dado que el usuario visualiza la tarjeta de un proyecto en el listado, cuando presiona el botón "Eliminar", entonces el sistema muestra una ventana emergente de confirmación preguntando si desea borrar el proyecto.
 2. Dado que el diálogo de confirmación está abierto, cuando el usuario cancela la acción, entonces no se realiza ninguna petición HTTP y el proyecto permanece intacto.
 3. Dado que el usuario confirma la eliminación, cuando la llamada al endpoint HTTP DELETE finaliza con éxito, entonces el proyecto desaparece inmediatamente del listado en pantalla.
-4. Dado que el usuario confirma la eliminación, cuando el servidor retorna un error (por ejemplo, error de red o de autenticación), entonces se visualiza una alerta global de error indicando "Error al eliminar el proyecto" junto con el mensaje correspondiente, y el listado no se actualiza erróneamente.
+4. Dado que el usuario confirma la eliminación, cuando falla la conexión o el servidor devuelve un error, se muestra «Error al eliminar el proyecto» junto con el mensaje correspondiente y el listado conserva el proyecto.
 
 **Prompts utilizados:**
 - Agente IA: Gemini 3.5 Flash

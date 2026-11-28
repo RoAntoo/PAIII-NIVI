@@ -2,8 +2,8 @@ import { CanDeactivateFn, Routes } from '@angular/router';
 import type { VoiceTasksComponent } from './pages/task-voice/voice-tasks.component';
 import type { TaskImportComponent } from './pages/task-import/task-import.component';
 
-const protectSave: CanDeactivateFn<VoiceTasksComponent | TaskImportComponent> = (component, _route, _current, next) =>
-  next.root.firstChild?.routeConfig?.path === 'login' || !component.saving() || component.pendingCount() === 0;
+const protectSave: CanDeactivateFn<VoiceTasksComponent | TaskImportComponent> = component =>
+  !component.saving() || component.pendingCount() === 0;
 
 const importComponent = () => import('./pages/task-import/task-import.component').then(m => m.TaskImportComponent);
 

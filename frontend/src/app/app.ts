@@ -1,5 +1,4 @@
-import { Component, inject } from '@angular/core';
-import { AuthService } from './core/auth/auth.service';
+import { Component } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp, IonHeader, IonToolbar, IonContent } from '@ionic/angular';
 import { SyncStatusComponent } from './core/offline/sync-status.component';
@@ -10,6 +9,4 @@ import { SyncStatusComponent } from './core/offline/sync-status.component';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App {
-  readonly auth = inject(AuthService);
-}
+export class App {}

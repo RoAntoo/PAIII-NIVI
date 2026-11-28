@@ -54,7 +54,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
         def bundledConfig = file('src/main/assets/capacitor.config.json')
         def runtimeConfig = file('src/main/assets/public/runtime-config.js')
         if (!bundledConfig.exists() || !runtimeConfig.exists()) {
-            throw new GradleException('Run npm run android:sync with an HTTPS NIVI_API_URL first.')
+            throw new GradleException('Run npm run android:sync first.')
         }
         def config = new groovy.json.JsonSlurper().parse(bundledConfig)
         if (config.android?.allowMixedContent || runtimeConfig.text.contains('http://')) {

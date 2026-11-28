@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 @SpringBootTest
 @AutoConfigureMockMvc
-@org.springframework.security.test.context.support.WithMockUser
 class ProjectTaskApiTest {
  @Autowired MockMvc mvc;
  @Autowired ObjectMapper json;
@@ -104,7 +103,10 @@ class ProjectTaskApiTest {
  @Test void malformedInputAndCors() throws Exception {
   mvc.perform(post("/projects").contentType("application/json").content("{" )).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").exists());
   mvc.perform(get("/projects/not-a-number")).andExpect(status().isBadRequest());
-  mvc.perform(options("/projects").header("Origin","http://localhost:4200").header("Access-Control-Request-Method","POST")).andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:4200"));
+  mvc.perform(options("/projects/1/tasks/2").header("Origin","http://localhost:4200")
+    .header("Access-Control-Request-Method","PUT")
+    .header("Access-Control-Request-Headers","content-type,if-match,x-task-operation-id"))
+    .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:4200"));
   mvc.perform(options("/projects").header("Origin","https://untrusted.example").header("Access-Control-Request-Method","POST")).andExpect(status().isForbidden());
  }
 }

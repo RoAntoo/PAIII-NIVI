@@ -8,7 +8,6 @@
       <span class="logo-icon">🌱</span> NIVI
     </a>
 
-    @if (auth.signedIn()) {
     <ul class="nav nav-links-custom gap-2 m-0 p-0">
       <li class="nav-item">
         <a class="nav-link-custom"
@@ -35,11 +34,7 @@
       <li class="nav-item d-flex align-items-center">
         <a class="nav-link-custom" routerLink="/settings" routerLinkActive="active-link-custom">Ajustes</a>
       </li>
-      <li class="nav-item d-flex align-items-center">
-        <button type="button" class="nav-link-custom border-0 bg-transparent" (click)="auth.logout()">Cerrar sesión</button>
-      </li>
     </ul>
-    }
 
   </div>
 </nav>

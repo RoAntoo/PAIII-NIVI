@@ -8,13 +8,13 @@ El proyecto usa Angular 21 + Ionic 9. Capacitor core/CLI/Android 8.6.0, Preferen
 - JDK 21 y Android Studio compatible con el AGP configurado. Build debug verificado localmente con AGP 9.5.1 y Android Studio instalado.
 - SDK Android Platform 36, Build Tools, Platform Tools y un emulador o celular con depuración USB. SDK mínimo de la app: API 24 (Android 7).
 - Gradle Wrapper 9.6.0 incluido. Su primera ejecución y la descarga de dependencias requieren internet.
-- Backend Java 21 y H2 con las variables de autenticación del README configuradas. `.env.example` es referencia: no se carga automáticamente.
+- Backend Java 21 y H2. `.env.example` documenta las variables opcionales del proceso.
 
 La configuración del proyecto Android está en `frontend/android/variables.gradle` y `frontend/android/gradle/wrapper/gradle-wrapper.properties`.
 
 ## Backend y conectividad
 
-En la terminal del backend, además de `AUTH_USERNAME`, `AUTH_PASSWORD` y `AUTH_JWT_SECRET`:
+En la terminal del backend, configurá los orígenes de desarrollo:
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
@@ -23,7 +23,7 @@ Set-Location backend
 .\mvnw.cmd spring-boot:run
 ```
 
-El WebView empaquetado usa el origen **https://localhost**. Ese es el origen que se habilita en CORS, aunque la API esté en otra IP. El frontend continúa enviando el JWT solamente a la API configurada. La sesión conserva el comportamiento actual en sessionStorage: puede ser necesario volver a iniciar sesión al reiniciar la app; los ajustes se guardan por separado.
+El WebView empaquetado usa el origen **https://localhost**. Ese es el origen que se habilita en CORS, aunque la API esté en otra IP. NIVI abre directamente en Inicio y los ajustes se guardan en el dispositivo.
 
 Para emulador Android, el host suele alcanzarse por `http://10.0.2.2:8081`. Para celular físico, usar la IP LAN del equipo que ejecuta el backend y conectar ambos a la misma red. `localhost` y `127.0.0.1` en el celular apuntan al propio celular. Verificar que el backend escuche en la interfaz adecuada y que el firewall permita el puerto en la red de desarrollo. También se puede usar `adb reverse tcp:8081 tcp:8081` por USB y configurar `http://127.0.0.1:8081` deliberadamente para ese caso.
 
@@ -38,8 +38,6 @@ npm --prefix frontend ci
 Set-Location frontend
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:NIVI_API_URL = 'http://10.0.2.2:8081' # Reemplazar por la IP LAN para celular físico.
-$env:NIVI_ALLOW_HTTP = 'true'             # Solo para desarrollo HTTP.
 npm run android:build
 ```
 
@@ -52,7 +50,7 @@ npm run android:run  # Sincronizar e instalar/ejecutar en un target disponible.
 & "$env:ANDROID_HOME\platform-tools\adb.exe" install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Después de cambiar código, URL o flags de desarrollo, ejecutar `npm run android:sync` antes de compilar desde Android Studio. El script exige `NIVI_API_URL` para evitar que Android intente usar `/api` en el servidor local del WebView. `npm start` y `npm run build` mantienen las configuraciones web anteriores; `public/runtime-config.js` sigue disponible para despliegues web.
+Después de cambiar código o configuración, ejecutá `npm run android:sync`. Android y la web usan Azure por defecto. Para pruebas, `NIVI_API_URL` permite cambiar el destino de Android y `public/runtime-config.js` permite cambiarlo en la web.
 
 ## HTTPS y release
 
@@ -112,10 +110,10 @@ No hay script de lint en este repositorio. Si Vitest falla con `EPERM` al renomb
 Completar en un celular real antes de aceptar PR 01:
 
 - [ ] Registrar modelo, versión de Android, versión de WebView, fecha y evidencia (capturas/video).
-- [ ] Instalar APK; verificar nombre NIVI y autenticación con el backend alcanzable.
+- [ ] Instalar el APK y verificar que NIVI abre en Inicio y carga los proyectos con el backend alcanzable.
 - [ ] Crear un proyecto abierto y la tarea «Comprar tornillos»; editar categoría/título y marcarla completada. Verificar contadores y fecha de finalización.
 - [ ] Eliminar otra tarea con confirmación; cancelar primero para verificar que no se borra.
-- [ ] Cerrar/abrir; volver a iniciar sesión si corresponde y recuperar tareas del backend.
+- [ ] Cerrar y volver a abrir la app. Verificar que recupera las tareas del backend.
 - [ ] Cambiar una preferencia, forzar cierre, abrir y comprobar que persiste.
 - [ ] Apagar el backend: lista/guardado/borrado informan errores y no muestran éxito. Reiniciar y reintentar.
 - [ ] Verificar que los módulos futuros indiquen su disponibilidad pendiente y que ninguno solicite permisos.
