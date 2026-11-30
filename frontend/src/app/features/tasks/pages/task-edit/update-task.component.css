@@ -1,4 +1,3 @@
 .task-detail { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
-.editor-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 12px; }
 section:has(> :empty) { display: none; }
 section[id] { scroll-margin-top: 12px; }

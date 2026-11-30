@@ -21,6 +21,9 @@
       }
     </div>
 
+    <app-task-places [title]="form.controls.title.value ?? ''" [(placeId)]="selectedPlaceId"
+                     [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
+
     @if (!loading() && !unknownOutcome() && !successMessage() && (canDictate() || canScanPhoto())) {
       <nav class="nivi-actions alternate-methods mb-3" aria-label="Otros métodos de carga">
         @if (canDictate()) {
@@ -34,32 +37,15 @@
 
     <app-task-categories [control]="form.controls.category" />
 
-    <div class="editor-fields mb-3">
-      <div>
-        <label for="estimateHours" class="form-label">Horas estimadas</label>
-        <input type="number" class="form-control" id="estimateHours" formControlName="estimateHours" step="1" min="1" max="2147483647"
-               required [class.is-invalid]="form.controls.estimateHours.invalid && form.controls.estimateHours.touched"
-               [attr.aria-describedby]="form.controls.estimateHours.invalid && form.controls.estimateHours.touched ? 'create-hours-error' : null">
-        @if (form.controls.estimateHours.invalid && form.controls.estimateHours.touched) {
-          <p id="create-hours-error" class="invalid-feedback">Ingresá un entero entre 1 y 2147483647.</p>
-        }
-      </div>
-      <div>
-        <label for="status" class="form-label">Estado</label>
-        <select class="form-select" id="status" formControlName="status" required>
-          <option value="TODO">Pendiente</option>
-          <option value="IN_PROGRESS">En progreso</option>
-          <option value="DONE">Completada</option>
-        </select>
-      </div>
-    </div>
     <div class="mb-3">
-      <label for="assignee" class="form-label">Responsable <span class="text-muted">(opcional)</span></label>
-      <input type="text" class="form-control" id="assignee" formControlName="assignee" maxlength="255">
+      <label for="status" class="form-label">Estado</label>
+      <select class="form-select" id="status" formControlName="status" required>
+        <option value="TODO">Pendiente</option>
+        <option value="IN_PROGRESS">En progreso</option>
+        <option value="DONE">Completada</option>
+      </select>
     </div>
 
-    <app-task-places [title]="form.controls.title.value ?? ''" [(placeId)]="selectedPlaceId"
-                     [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
     <app-task-reminder [(at)]="reminderAt" [disabled]="loading() || unknownOutcome() || successMessage() !== null" />
 
     <button type="submit" class="btn btn-primary w-100" [disabled]="loading() || successMessage() !== null || reminder()?.checking()">

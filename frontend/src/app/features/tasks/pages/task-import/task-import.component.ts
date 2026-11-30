@@ -105,7 +105,7 @@ export class TaskImportComponent {
     this.rows.update(rows => [...rows, this.batch.draft('')]);
   }
 
-  update(row: TaskDraft, changes: Partial<Pick<TaskDraft, 'title' | 'estimateHours' | 'category' | 'selected'>>): void {
+  update(row: TaskDraft, changes: Partial<Pick<TaskDraft, 'title' | 'category' | 'selected'>>): void {
     this.rows.update(rows => rows.map(entry => entry.id === row.id ? { ...entry, ...changes } : entry));
   }
 

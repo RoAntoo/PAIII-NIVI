@@ -6,7 +6,7 @@ NIVI es una aplicación web y Android para organizar proyectos y tareas. Permite
 
 | Función | Cómo se usa |
 | --- | --- |
-| **Proyectos y tareas** | Creá, editá y eliminá proyectos y tareas. Consultá el progreso y la actividad reciente desde Inicio. Cada tarea puede tener categoría, responsable, horas estimadas y estado pendiente, en curso o completada. |
+| **Proyectos y tareas** | Creá, editá y eliminá proyectos y tareas. Consultá el progreso y la actividad reciente desde Inicio. Cada tarea tiene una categoría y un estado pendiente, en curso o completada. |
 | **Dictado en Android** | Dictá una tarea o una lista enumerada en español. Revisá los títulos antes de guardar. |
 | **Fotos y QR en Android** | Extraé tareas de una lista fotografiada o elegí una imagen de la galería. También podés importar una plantilla con el lector QR. Revisá y seleccioná qué tareas guardar. |
 | **Lugares cercanos en Android** | Activá **Sugerencias de lugares** para buscar ferreterías, laboratorios o farmacias según la tarea. Podés asociar un resultado a la tarea y abrirlo en Maps. La búsqueda requiere ubicación y un backend configurado con Google Places. |

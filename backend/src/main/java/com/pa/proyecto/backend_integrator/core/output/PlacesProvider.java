@@ -3,7 +3,7 @@ package com.pa.proyecto.backend_integrator.core.output;
 import java.util.List;
 
 public interface PlacesProvider {
-    enum Category { HARDWARE, LABORATORY, PHARMACY }
+    enum Category { HARDWARE, LABORATORY, PHARMACY, CLOTHING, GROCERY }
 
     record NearbySearch(double lat, double lng, Category category, int radius) {}
 

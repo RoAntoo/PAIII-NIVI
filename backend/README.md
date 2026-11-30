@@ -12,6 +12,8 @@ La API está disponible sin credenciales para los clientes con acceso al servido
 
 Publicá el JAR de `target/` en App Service con Java 21 SE. Configurá `SPRING_PROFILES_ACTIVE=azure`, `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` en las variables de entorno del App Service. Usá una URL JDBC de PostgreSQL con TLS y guardá la contraseña en Azure. El perfil crea las tablas e índices de una base nueva sin cargar datos. Configurá `CORS_ALLOWED_ORIGINS` con los orígenes de los clientes, incluido `https://localhost` para Android. [Configuración de Java en App Service](https://learn.microsoft.com/azure/app-service/configure-language-java) · [TLS en Azure Database for PostgreSQL](https://learn.microsoft.com/azure/postgresql/security/security-tls-how-to-connect)
 
+Para habilitar los resultados de lugares dentro de NIVI, agregá `GOOGLE_PLACES_API_KEY` a las variables de entorno del App Service con una clave habilitada para **Places API (New)**. Sin esa variable, `/places/nearby` devuelve `503 PLACES_UNCONFIGURED` y la app ofrece buscar directamente en Google Maps. [Configuración de Google Places](../docs/pr04-lugares.md)
+
 ## API de proyectos y tareas
 
 - GET y POST /projects

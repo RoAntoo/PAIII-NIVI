@@ -54,31 +54,33 @@
     }
     <div class="nivi-card">
       @for (task of filteredTasks(); track task.id) {
-        <article class="nivi-row task-list-row" [class.is-done]="task.status === 'DONE'">
-          <app-task-status-toggle [task]="task" [projectId]="+projectId"
-            (updated)="updateTask($event)" (failed)="statusError.set($event)" />
-          <div class="row-copy">
-            <h2 class="h3 task-title"><a [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']">{{ task.title }}</a></h2>
-            <p class="task-meta">
-              {{ task.status === 'TODO' ? 'Pendiente' : task.status === 'IN_PROGRESS' ? 'En progreso' : 'Completada' }}
-              · {{ categoryLabels[task.category] }} · {{ task.estimateHours }} h
-            </p>
-            <p class="task-meta">
-              {{ task.assignee || 'Sin asignar' }}
-              @if (task.finishedAt) { · Finalizada el {{ task.finishedAt }} }
-            </p>
-            @if (task.syncState) {
-              <span class="nivi-chip">{{ task.syncState === 'pending' ? 'Pendiente de sincronizar' : task.syncState === 'error' ? 'Error de sincronización' : 'Conflicto de sincronización' }}</span>
-            }
+        <article class="task-group">
+          <div class="nivi-row task-list-row" [class.is-done]="task.status === 'DONE'">
+            <app-task-status-toggle [task]="task" [projectId]="+projectId"
+              (updated)="updateTask($event)" (failed)="statusError.set($event)" />
+            <div class="row-copy">
+              <h2 class="h3 task-title"><a [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']">{{ task.title }}</a></h2>
+              <p class="task-meta">
+                {{ task.status === 'TODO' ? 'Pendiente' : task.status === 'IN_PROGRESS' ? 'En progreso' : 'Completada' }}
+                · {{ categoryLabels[task.category] }}
+                @if (task.finishedAt) { · Finalizada el {{ task.finishedAt }} }
+              </p>
+              @if (task.syncState) {
+                <span class="nivi-chip">{{ task.syncState === 'pending' ? 'Pendiente de sincronizar' : task.syncState === 'error' ? 'Error de sincronización' : 'Conflicto de sincronización' }}</span>
+              }
+            </div>
+            <div class="task-actions">
+              <a class="icon-button" [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']"
+                 [attr.aria-label]="'Editar ' + task.title"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+              <button class="icon-button text-danger" type="button" [disabled]="isDeleting()"
+                      [attr.aria-label]="'Eliminar tarea ' + task.title" (click)="requestDelete(task)">
+                <i class="bi bi-trash3" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
-          <div class="task-actions">
-            <a class="icon-button" [routerLink]="['/projects', projectId, 'tasks', task.id, 'edit']"
-               [attr.aria-label]="'Editar ' + task.title"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-            <button class="icon-button text-danger" type="button" [disabled]="isDeleting()"
-                    [attr.aria-label]="'Eliminar tarea ' + task.title" (click)="requestDelete(task)">
-              <i class="bi bi-trash3" aria-hidden="true"></i>
-            </button>
-          </div>
+          @if (task.placeId || task.status !== 'DONE') {
+            <app-saved-task-places class="task-place" [task]="task" [projectId]="+projectId" (updated)="updateTask($event)" />
+          }
         </article>
       } @empty {
         <p class="nivi-note">

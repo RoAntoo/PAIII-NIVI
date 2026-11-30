@@ -5,14 +5,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TaskService } from '../../data-access/task-api.service';
 import { TaskResponse, TaskStatus, TaskCategory, TASK_CATEGORY_LABELS } from '../../domain/task.models';
-import { TaskPlacesComponent } from '../task-places/task-places.component';
+import { SavedTaskPlacesComponent } from '../../ui/saved-task-places.component';
 import { TaskReminderComponent } from '../task-reminder/task-reminder.component';
 import { TaskCategoriesComponent } from '../../ui/task-categories.component';
 
 @Component({
   selector: 'app-update-task',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TaskPlacesComponent, TaskReminderComponent, TaskCategoriesComponent],
+  imports: [ReactiveFormsModule, RouterLink, SavedTaskPlacesComponent, TaskReminderComponent, TaskCategoriesComponent],
   templateUrl: './update-task.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './update-task.component.css'
@@ -32,22 +32,19 @@ export class UpdateTaskComponent implements OnInit {
   projectId!: number;
   taskId!: number;
   readonly categoryLabels = TASK_CATEGORY_LABELS;
+  readonly placeEditor = viewChild(SavedTaskPlacesComponent);
 
   // Estado local con signals
   isLoading = signal(false);
   isSaving = signal(false);
   errorMessage = signal<string | null>(null);
   task = signal<TaskResponse | null>(null);
-  readonly selectedPlaceId = signal<string | null>(null);
-  private placeChanged = false;
   readonly reminderAt = signal<string | null>(null);
   readonly reminder = viewChild(TaskReminderComponent);
   private reminderChanged = false;
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.pattern(/\S+/), Validators.maxLength(255)]],
-    estimateHours: [1, [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^[1-9]\d*$/)]],
-    assignee: ['', Validators.maxLength(255)],
     status: ['TODO' as TaskStatus, Validators.required],
     category: ['GENERAL' as TaskCategory, Validators.required],
   });
@@ -64,11 +61,9 @@ export class UpdateTaskComponent implements OnInit {
       this.taskId = taskId;
       this.task.set(null);
       this.isSaving.set(false);
-      this.selectedPlaceId.set(null);
       this.reminderAt.set(null);
-      this.placeChanged = false;
       this.reminderChanged = false;
-      this.form.reset({ estimateHours: 1, status: 'TODO', category: 'GENERAL' });
+      this.form.reset({ status: 'TODO', category: 'GENERAL' });
       this.loadTask();
     });
   }
@@ -83,14 +78,10 @@ export class UpdateTaskComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (task) => {
         this.task.set(task);
-        this.selectedPlaceId.set(task.placeId ?? null);
-        this.placeChanged = false;
         this.reminderAt.set(task.reminderAt ?? null);
         this.reminderChanged = false;
         this.form.patchValue({
           title: task.title,
-          estimateHours: task.estimateHours,
-          assignee: task.assignee ?? '',
           status: task.status,
           category: task.category,
         });
@@ -119,11 +110,6 @@ export class UpdateTaskComponent implements OnInit {
     });
   }
 
-  changePlace(placeId: string | null): void {
-    this.selectedPlaceId.set(placeId);
-    this.placeChanged = true;
-  }
-
   changeReminder(value: string | null): void {
     this.reminderAt.set(value);
     this.reminderChanged = true;
@@ -131,7 +117,7 @@ export class UpdateTaskComponent implements OnInit {
 
   /** Includes explicitly touched fields on retries after an uncertain save. */
   onSubmit(): void {
-    if (this.isSaving() || this.form.invalid || !this.task() || this.reminder()?.checking()) {
+    if (this.isSaving() || this.form.invalid || !this.task() || this.reminder()?.checking() || this.placeEditor()?.saving()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -139,17 +125,12 @@ export class UpdateTaskComponent implements OnInit {
     this.isSaving.set(true);
     this.errorMessage.set(null);
 
-    const { title, estimateHours, assignee, status, category } = this.form.getRawValue();
-    const placeId = this.selectedPlaceId();
-
+    const { title, status, category } = this.form.getRawValue();
     this.saveRequest = this.taskService
       .updateTask(this.projectId, this.taskId, {
         title: title!.trim(),
-        estimateHours: estimateHours!,
-        assignee: assignee?.trim() || null,
         ...(this.form.controls.status.dirty || status !== this.task()!.status ? { status: status! } : {}),
         ...(this.form.controls.category.dirty || category !== this.task()!.category ? { category: category! } : {}),
-        ...(this.placeChanged ? { placeId } : {}),
         ...(this.reminderChanged ? { reminderAt: this.reminderAt() } : {}),
       }, this.task()?.version)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

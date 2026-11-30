@@ -2,13 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TimeoutError, firstValueFrom } from 'rxjs';
-import { TaskCategory, TaskRequest, TaskSource, validateTaskInput } from '../domain/task.models';
+import { DEFAULT_TASK_ESTIMATE_HOURS, TaskCategory, TaskRequest, TaskSource, validateTaskInput } from '../domain/task.models';
 import { TaskService } from './task-api.service';
 
 export interface TaskDraft {
   id: string;
   title: string;
-  estimateHours: number | null;
+  estimateHours: number;
   category: TaskCategory;
   saved: boolean;
   selected?: boolean;
@@ -27,7 +27,7 @@ export class TaskDraftBatch {
   readonly pendingCount = computed(() => this.rows().filter(row => !row.saved && row.selected !== false).length);
 
   draft(title: string, fields: Partial<Pick<TaskDraft, 'estimateHours' | 'category' | 'originalTitle'>> = {}): TaskDraft {
-    return { id: crypto.randomUUID(), title, estimateHours: 1, category: 'GENERAL', saved: false, ...fields };
+    return { id: crypto.randomUUID(), title, estimateHours: DEFAULT_TASK_ESTIMATE_HOURS, category: 'GENERAL', saved: false, ...fields };
   }
 
   async save(projectId: number, source: TaskSource): Promise<boolean> {
@@ -41,7 +41,7 @@ export class TaskDraftBatch {
       const request: TaskRequest = {
         id: null,
         title: row.title.trim(),
-        estimateHours: row.estimateHours ?? 0,
+        estimateHours: row.estimateHours,
         assignee: null,
         status: 'TODO',
         source,

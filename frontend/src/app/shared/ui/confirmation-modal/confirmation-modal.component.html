@@ -1,5 +1,5 @@
 <div class="modal-overlay">
-  <div #card class="custom-modal-card" role="dialog" aria-modal="true" tabindex="-1"
+  <div #card class="custom-modal-card" role="dialog" aria-modal="true" tabindex="-1" (cancel)="onCancel()"
        [attr.aria-labelledby]="titleId" [attr.aria-describedby]="messageId">
     <div class="custom-modal-header">
       <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>

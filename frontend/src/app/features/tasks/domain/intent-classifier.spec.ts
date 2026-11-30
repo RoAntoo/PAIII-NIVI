@@ -14,6 +14,11 @@ describe('classifyIntent', () => {
     ['Comprar un remedio', 'PHARMACY', 'clear'],
     ['No comprar tornillos, pero ir a la farmacia', 'PHARMACY', 'clear'],
     ['Comprar tornillos y no buscar medicamentos', 'HARDWARE', 'clear'],
+    ['Comprar pantalones', 'CLOTHING', 'clear'],
+    ['Comprar un pantalón y dos remeras', 'CLOTHING', 'clear'],
+    ['Comprar harina 000', 'GROCERY', 'clear'],
+    ['Comprar pan y leche', 'GROCERY', 'clear'],
+    ['Pasar por el almacén', 'GROCERY', 'clear'],
   ])('classifies %s', (title, category, confidence) => {
     expect(classifyIntent(title)).toEqual({ category, confidence });
   });
@@ -24,7 +29,9 @@ describe('classifyIntent', () => {
     'Buscar información sobre hospitales',
     'Retirar el análisis de datos',
     'Estudiar Programación Avanzada',
-    'Comprar pan y leche',
+    'No comprar harina',
+    'Comprar pantalones por internet',
+    'Comprar ropa y comprar harina',
     'Comprar tornillos por internet',
     'Comprar tornillos y comprar medicamentos',
   ])('skips %s', title => {

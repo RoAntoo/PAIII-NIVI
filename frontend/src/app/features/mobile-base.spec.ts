@@ -7,6 +7,8 @@ import { CreateTaskComponent } from './tasks/pages/task-create/create-task.compo
 import { UpdateTaskComponent } from './tasks/pages/task-edit/update-task.component';
 import { SettingsComponent } from './settings/settings.component';
 import { SettingsService, SETTINGS_STORAGE } from '../core/settings/settings.service';
+import { DeviceCapabilitiesService } from '../core/device/device-capabilities.service';
+import { LocationService } from '../core/device/location.service';
 import { environment } from '../../environments/environment';
 import { BehaviorSubject } from 'rxjs';
 import { ParamMap } from '@angular/router';
@@ -47,11 +49,13 @@ describe('mobile base screens', () => {
     fixture.detectChanges();
     vi.useFakeTimers();
     const component = fixture.componentInstance;
-    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.form.patchValue({ title: task.title });
     component.selectedPlaceId.set('ChIJ_test');
     component.onSubmit();
     const first = http.expectOne(path);
     const body = first.request.body;
+    expect(fixture.nativeElement.querySelector('#estimateHours, #assignee')).toBeNull();
+    expect(body).toMatchObject({ estimateHours: 1, assignee: null });
     expect(body.placeId).toBe('ChIJ_test');
     first.error(new ProgressEvent('error'));
     expect(component.errorMessage()).toContain('No pudimos confirmar');
@@ -76,7 +80,7 @@ describe('mobile base screens', () => {
     fixture.detectChanges();
     vi.useFakeTimers();
     const component = fixture.componentInstance;
-    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.form.patchValue({ title: task.title });
     component.onSubmit();
     const request = http.expectOne({ url: path, method: 'POST' });
     if (momento === 'después') request.flush(task);
@@ -96,7 +100,7 @@ describe('mobile base screens', () => {
     fixture.detectChanges();
     vi.useFakeTimers();
     const component = fixture.componentInstance;
-    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.form.patchValue({ title: task.title });
     component.onSubmit();
     http.expectOne({ url: path, method: 'POST' }).flush(task);
     fixture.destroy();
@@ -125,26 +129,76 @@ describe('mobile base screens', () => {
     expect(navigate).toHaveBeenCalledOnce();
   });
 
-  it('omits an untouched association and sends an explicit null when it is removed', () => {
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  it('saves a place immediately and keeps failed removals linked', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(UpdateTaskComponent);
     fixture.detectChanges();
-    http.expectOne(`${path}/34`).flush({ ...task, placeId: 'ChIJ_test' });
+    http.expectOne(`${path}/34`).flush({ ...task, version: 3, placeId: 'ChIJ_test' });
+    fixture.detectChanges();
     const component = fixture.componentInstance;
     component.onSubmit();
     const first = http.expectOne(`${path}/34`);
     expect(first.request.body).not.toHaveProperty('placeId');
     first.error(new ProgressEvent('error'));
-    component.changePlace(null);
-    component.onSubmit();
+    const remove = () => (fixture.nativeElement.querySelector('.linked-place button:last-of-type') as HTMLButtonElement).click();
+    remove();
     const removal = http.expectOne(`${path}/34`);
-    expect(removal.request.body.placeId).toBeNull();
+    expect(removal.request.body).toEqual({ placeId: null });
+    expect(removal.request.headers.get('If-Match')).toBe('"3"');
     removal.error(new ProgressEvent('error'));
-    component.changePlace('ChIJ_test');
-    component.onSubmit();
-    const restore = http.expectOne(`${path}/34`);
-    expect(restore.request.body.placeId).toBe('ChIJ_test');
-    restore.flush(task);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.linked-place')).toBeTruthy();
+    remove();
+    http.expectOne(`${path}/34`).flush({ ...task, version: 4, placeId: null });
+    fixture.detectChanges();
+    component.placeEditor()!.savePlace('osm-node-42');
+    const link = http.expectOne(`${path}/34`);
+    expect(link.request.body).toEqual({ placeId: 'osm-node-42' });
+    expect(link.request.headers.get('If-Match')).toBe('"4"');
+    link.flush({ ...task, version: 5, placeId: 'osm-node-42' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('searches from the draft title and saves the place separately from the edited title', async () => {
+    vi.spyOn(TestBed.inject(DeviceCapabilitiesService), 'moduleAvailable').mockReturnValue(true);
+    vi.spyOn(TestBed.inject(LocationService), 'locate').mockResolvedValue({ lat: -34.61, lng: -58.41, accuracyMeters: 400 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await TestBed.inject(SettingsService).ready;
+
+    const fixture = TestBed.createComponent(UpdateTaskComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    http.expectOne(`${path}/34`).flush({ ...task, version: 3, placeId: 'ChIJ_hardware' });
+    fixture.detectChanges();
+    const title = host.querySelector<HTMLInputElement>('#title')!;
+    title.value = 'Comprar medicamentos';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(host.querySelector('.place-suggestion h3')?.textContent).toContain('farmacias');
+    expect(host.querySelector('.task-detail h2')?.textContent).toBe(task.title);
+    http.expectNone(`${environment.apiUrl}/places/nearby`);
+    host.querySelector<HTMLButtonElement>('.linked-place [aria-controls]')!.click();
+    const search = await vi.waitFor(() => http.expectOne(`${environment.apiUrl}/places/nearby`));
+    expect(search.request.body.category).toBe('PHARMACY');
+    search.flush([{ id: 'ChIJ_pharmacy', name: 'Farmacia', lat: -34.61, lng: -58.41, address: null, attributions: [] }]);
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.place-choice')!.click();
+
+    const link = http.expectOne({ url: `${path}/34`, method: 'PUT' });
+    expect(link.request.body).toEqual({ placeId: 'ChIJ_pharmacy' });
+    expect(link.request.headers.get('If-Match')).toBe('"3"');
+    link.flush({ ...task, version: 4, placeId: 'ChIJ_pharmacy' });
+    fixture.detectChanges();
+    expect(title.value).toBe('Comprar medicamentos');
+    expect(host.querySelector('.task-detail h2')?.textContent).toBe(task.title);
+    expect(navigate).not.toHaveBeenCalled();
+
+    fixture.componentInstance.onSubmit();
+    const save = http.expectOne({ url: `${path}/34`, method: 'PUT' });
+    expect(save.request.body).toEqual({ title: 'Comprar medicamentos' });
+    expect(save.request.headers.get('If-Match')).toBe('"4"');
+    save.flush({ ...task, title: 'Comprar medicamentos', version: 5, placeId: 'ChIJ_pharmacy' });
   });
 
   it('asks for confirmation before resetting corrupt preferences', async () => {
@@ -201,7 +255,7 @@ describe('mobile base screens', () => {
     fixture.detectChanges();
     vi.useFakeTimers();
     const component = fixture.componentInstance;
-    component.form.patchValue({ title: task.title, estimateHours: 1 });
+    component.form.patchValue({ title: task.title });
     component.onSubmit();
     const request = http.expectOne(path);
     // The server commits the task, but its response never reaches the client.
@@ -234,7 +288,7 @@ describe('mobile base screens', () => {
     fixture.componentInstance.form.patchValue({ title: 'Título editado', status, category });
     fixture.componentInstance.onSubmit();
     const request = http.expectOne(`${path}/34`);
-    expect(request.request.body).toEqual({ title: 'Título editado', estimateHours: 1, assignee: null, ...expected });
+    expect(request.request.body).toEqual({ title: 'Título editado', ...expected });
     request.flush({ ...task, title: 'Título editado', status, category });
   });
 
@@ -297,7 +351,7 @@ describe('mobile base screens', () => {
     const fixture = TestBed.createComponent(CreateTaskComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
-    component.form.patchValue({ title: '  ', estimateHours: 1 });
+    component.form.patchValue({ title: '  ' });
     component.onSubmit();
     http.expectNone(path);
     component.form.patchValue({ title: 'Comprar tornillos' });

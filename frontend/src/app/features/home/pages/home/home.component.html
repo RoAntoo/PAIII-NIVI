@@ -41,7 +41,7 @@
       }
     </header>
     @if (section === 'map') {
-      <p class="text-muted">Buscá lugares desde una tarea y abrí los resultados en Google Maps.</p>
+      <p class="text-muted">Buscá comercios cercanos y vinculalos a tus tareas.</p>
       @if (!placesEnabled()) {
         <p class="alert alert-warning">La búsqueda de lugares requiere Android y que actives las sugerencias. <a routerLink="/settings" fragment="enablePlaceSuggestions-ajuste">Ir a Ajustes</a></p>
       }
@@ -92,16 +92,19 @@
         @if (statusError()) { <p class="alert alert-danger" role="alert">{{ statusError() }}</p> }
         <div class="nivi-card">
           @for (task of todayTasks(); track task.id) {
-            <div class="nivi-row task-preview" [class.is-done]="task.status === 'DONE'">
-              <app-task-status-toggle [task]="task" [projectId]="task.projectId"
-                (updated)="updateTask(task, $event)" (failed)="statusError.set($event)" />
-              <a class="row-copy task-label" [routerLink]="editLink(task)">
-                <strong>{{ task.title }}</strong><small>{{ task.projectName }} · {{ categories[task.category] }}</small>
-              </a>
+            <article class="task-group">
+              <div class="nivi-row task-preview" [class.is-done]="task.status === 'DONE'">
+                <app-task-status-toggle [task]="task" [projectId]="task.projectId"
+                  (updated)="updateTask(task, $event)" (failed)="statusError.set($event)" />
+                <a class="row-copy task-label" [routerLink]="editLink(task)">
+                  <strong>{{ task.title }}</strong><small>{{ task.projectName }} · {{ categories[task.category] }}</small>
+                </a>
+              </div>
               @if (task.placeId || (placesEnabled() && task.status !== 'DONE' && placeCategory(task.title))) {
-                <a class="icon-button map-pin" [routerLink]="editLink(task)" fragment="lugares" [attr.aria-label]="'Ver lugares de ' + task.title"><i class="bi bi-geo-alt" aria-hidden="true"></i></a>
+                <app-saved-task-places class="task-place" [task]="task" [projectId]="task.projectId"
+                                       (updated)="updateTask(task, $event)" />
               }
-            </div>
+            </article>
           } @empty {
             <p class="nivi-note">No hay tareas creadas hoy en la actividad reciente.</p>
           }

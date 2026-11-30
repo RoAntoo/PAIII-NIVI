@@ -45,4 +45,21 @@ describe('confirmation dialog keyboard access', () => {
     expect(document.body.style.overflow).not.toBe('hidden');
     opener.remove();
   });
+
+  it('uses the same cancellation rules for Android Back', () => {
+    const fixture = TestBed.createComponent(ConfirmationModalComponent);
+    const cancel = vi.fn();
+    fixture.componentInstance.cancel.subscribe(cancel);
+    fixture.componentRef.setInput('isLoading', true);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[role=dialog]') as HTMLElement;
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(cancel).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('isLoading', false);
+    fixture.detectChanges();
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 });

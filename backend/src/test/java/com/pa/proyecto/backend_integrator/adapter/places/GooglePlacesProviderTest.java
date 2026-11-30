@@ -62,6 +62,17 @@ class GooglePlacesProviderTest {
         server.verify();
     }
 
+    @ParameterizedTest
+    @CsvSource({"CLOTHING, '[\"clothing_store\"]'", "GROCERY, '[\"supermarket\",\"grocery_store\"]'"})
+    void sendsShoppingCategoryTypes(Category category, String includedTypes) {
+        server.expect(requestTo(NEARBY))
+                .andExpect(content().json("{\"includedTypes\":" + includedTypes + "}"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertTrue(provider.searchNearby(new NearbySearch(-34.6, -58.4, category, 3000)).isEmpty());
+        server.verify();
+    }
+
     @Test
     void detailsDoesNotSendCurrentLocation() {
         server.expect(requestTo("https://places.googleapis.com/v1/places/ChIJ_test?languageCode=es"))
