@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NiviVoiceRecognitionPlugin.class);
         registerPlugin(NiviTaskImportPlugin.class);
+        registerPlugin(NiviMapsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

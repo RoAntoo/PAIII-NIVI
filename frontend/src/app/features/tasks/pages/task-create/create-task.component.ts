@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, afterNextRe
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TaskService } from '../../data-access/task-api.service';
-import { TaskRequest, TaskStatus, TaskCategory } from '../../domain/task.models';
+import { DEFAULT_TASK_ESTIMATE_HOURS, TaskRequest, TaskStatus, TaskCategory } from '../../domain/task.models';
 import { TimeoutError } from 'rxjs';
 import { TaskPlacesComponent } from '../task-places/task-places.component';
 import { TaskReminderComponent } from '../task-reminder/task-reminder.component';
@@ -48,8 +48,6 @@ export class CreateTaskComponent implements OnInit {
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
-    estimateHours: [null as number | null, [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^[1-9]\d*$/)]],
-    assignee: ['', Validators.maxLength(255)],
     status: ['TODO', Validators.required],
     category: ['GENERAL' as TaskCategory, Validators.required],
   });
@@ -96,8 +94,8 @@ export class CreateTaskComponent implements OnInit {
     this.pendingRequest ??= {
         id: null,
         title: this.form.value.title!.trim(),
-        estimateHours: this.form.value.estimateHours!,
-        assignee: this.form.value.assignee?.trim() || null,
+        estimateHours: DEFAULT_TASK_ESTIMATE_HOURS,
+        assignee: null,
         status: this.form.value.status as TaskStatus,
         category: this.form.value.category!,
         source: 'MANUAL',

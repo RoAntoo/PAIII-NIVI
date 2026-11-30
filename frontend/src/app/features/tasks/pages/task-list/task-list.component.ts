@@ -16,12 +16,13 @@ import { ConfirmationModalComponent } from '../../../../shared/ui/confirmation-m
 import { OfflineService } from '../../../../core/offline/offline.service';
 import { TaskStatusToggleComponent } from '../../ui/task-status-toggle.component';
 import { TaskMethodPickerComponent } from '../../ui/task-method-picker.component';
+import { SavedTaskPlacesComponent } from '../../ui/saved-task-places.component';
 
 @Component({
   selector: 'app-task-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ConfirmationModalComponent, TaskStatusToggleComponent, TaskMethodPickerComponent],
+  imports: [RouterLink, ConfirmationModalComponent, TaskStatusToggleComponent, TaskMethodPickerComponent, SavedTaskPlacesComponent],
   templateUrl: './task-list.component.html',
   styleUrl: './task-list.component.css',
 })

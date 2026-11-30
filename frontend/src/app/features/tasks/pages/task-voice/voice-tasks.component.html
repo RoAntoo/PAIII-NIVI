@@ -59,22 +59,14 @@
                 <label class="form-label" [for]="'voice-title-' + row.id">Título de la tarea {{ i + 1 }}</label>
                 <textarea class="form-control" rows="2" required [id]="'voice-title-' + row.id"
                           #title [value]="row.title" (input)="updateRow(row, { title: title.value })"></textarea>
-                <div class="review-fields my-2">
-                  <div>
-                    <label class="form-label" [for]="'voice-hours-' + row.id">Horas estimadas</label>
-                    <input class="form-control" type="number" min="1" max="2147483647" step="1" required
-                           [id]="'voice-hours-' + row.id" #hours [value]="row.estimateHours ?? ''"
-                           (input)="updateRow(row, { estimateHours: hours.value === '' ? null : hours.valueAsNumber })">
-                  </div>
-                  <div>
-                    <label class="form-label" [for]="'voice-category-' + row.id">Categoría</label>
-                    <select class="form-select" [id]="'voice-category-' + row.id" #category
-                            (change)="changeCategory(row, category.value)">
-                      @for (option of categories; track option) {
-                        <option [value]="option" [selected]="option === row.category">{{ categoryLabels[option] }}</option>
-                      }
-                    </select>
-                  </div>
+                <div class="my-2">
+                  <label class="form-label" [for]="'voice-category-' + row.id">Categoría</label>
+                  <select class="form-select" [id]="'voice-category-' + row.id" #category
+                          (change)="changeCategory(row, category.value)">
+                    @for (option of categories; track option) {
+                      <option [value]="option" [selected]="option === row.category">{{ categoryLabels[option] }}</option>
+                    }
+                  </select>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-3">
                   <button class="btn btn-outline-secondary" type="button" (click)="splitRow(row, title.selectionStart)">

@@ -5,6 +5,7 @@ export const TASK_CATEGORY_LABELS: Record<TaskCategory, string> = {
   GENERAL: 'General', COMPRAS: 'Compras', SALUD: 'Salud', ESTUDIO: 'Estudio', TRABAJO: 'Trabajo', OTRA: 'Otra',
 };
 export type TaskSource = 'MANUAL' | 'VOZ' | 'OCR' | 'QR';
+export const DEFAULT_TASK_ESTIMATE_HOURS = 1;
 
 export interface TaskRequest {
   id: null;

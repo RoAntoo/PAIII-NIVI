@@ -36,7 +36,9 @@ public class GooglePlacesProvider implements PlacesProvider {
     private static final Map<Category, List<String>> TYPES = Map.of(
             Category.HARDWARE, List.of("hardware_store"),
             Category.LABORATORY, List.of("medical_lab"),
-            Category.PHARMACY, List.of("pharmacy")
+            Category.PHARMACY, List.of("pharmacy"),
+            Category.CLOTHING, List.of("clothing_store"),
+            Category.GROCERY, List.of("supermarket", "grocery_store")
     );
 
     private final RestClient http;

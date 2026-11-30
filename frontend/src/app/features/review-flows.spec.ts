@@ -51,15 +51,15 @@ describe('project and task flows', () => {
     expect(component.error()).toContain('El nombre del proyecto ya existe');
   });
 
-  it('rejects fractional hours and preserves task fields after a failed save', () => {
+  it('edits visible task fields without overwriting legacy values and preserves the title after a failed save', () => {
     const fixture = TestBed.createComponent(UpdateTaskComponent); fixture.detectChanges();
     http.expectOne(`${api}/projects/12/tasks/34`).flush({ id: 34, title: 'Original', estimateHours: 2, assignee: 'Ana', status: 'TODO' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#estimateHours, #assignee')).toBeNull();
     const component = fixture.componentInstance;
-    component.form.patchValue({ estimateHours: 1.5 }); component.onSubmit();
-    expect(component.form.invalid).toBe(true);
-    component.form.patchValue({ title: 'Changed', estimateHours: 3, assignee: '' }); component.onSubmit();
+    component.form.patchValue({ title: 'Changed' }); component.onSubmit();
     const save = http.expectOne(`${api}/projects/12/tasks/34`);
-    expect(save.request.method).toBe('PUT'); expect(save.request.body.assignee).toBeNull();
+    expect(save.request.method).toBe('PUT'); expect(save.request.body).toEqual({ title: 'Changed' });
     save.flush({ message: 'Cannot modify a task in a CLOSED project' }, { status: 409, statusText: 'Conflict' });
     expect(component.form.controls.title.value).toBe('Changed');
     expect(component.isSaving()).toBe(false);

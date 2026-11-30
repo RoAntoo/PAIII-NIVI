@@ -150,7 +150,7 @@ export class VoiceTasksComponent {
     this.rows.update(rows => [...rows, this.batch.draft('')]);
   }
 
-  updateRow(row: TaskDraft, changes: Partial<Pick<TaskDraft, 'title' | 'estimateHours' | 'category'>>): void {
+  updateRow(row: TaskDraft, changes: Partial<Pick<TaskDraft, 'title' | 'category'>>): void {
     this.rows.update(rows => rows.map(entry => entry.id === row.id ? { ...entry, ...changes } : entry));
   }
 

@@ -1,4 +1,4 @@
-export type PlaceCategory = 'HARDWARE' | 'LABORATORY' | 'PHARMACY';
+export type PlaceCategory = 'HARDWARE' | 'LABORATORY' | 'PHARMACY' | 'CLOTHING' | 'GROCERY';
 
 export interface PlaceIntent {
   category: PlaceCategory;
@@ -15,7 +15,16 @@ export const PLACE_LABELS: Record<PlaceCategory, string> = {
   HARDWARE: 'ferreterías',
   LABORATORY: 'laboratorios',
   PHARMACY: 'farmacias',
+  CLOTHING: 'tiendas de ropa',
+  GROCERY: 'supermercados',
 };
+
+const shopTerms = [
+  ['HARDWARE', /\b(?:ferreterias?|tornillos?|arandelas?|tarugos?|herramientas?|tuercas?)\b/],
+  ['PHARMACY', /\b(?:farmacias?|medicamentos?|remedios?)\b/],
+  ['CLOTHING', /\b(?:ropa|pantalon(?:es)?|jeans?|remeras?|camisas?|buzos?|camperas?|vestidos?)\b/],
+  ['GROCERY', /\b(?:supermercados?|almacen(?:es)?|harinas?|leche|arroz|fideos?|pan|huevos?|azucar|yerba)\b/],
+] as const;
 
 export function classifyIntent(title: string): PlaceIntent | null {
   const clauses = title.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
@@ -25,11 +34,10 @@ export function classifyIntent(title: string): PlaceIntent | null {
   const candidates = new Map<PlaceCategory, PlaceIntent>();
   for (const clause of clauses) {
     if (negation.test(clause) || informational.test(clause)) continue;
-    if (shopAction.test(clause) && /\b(?:ferreterias?|tornillos?|arandelas?|tarugos?|herramientas?|tuercas?)\b/.test(clause)) {
-      candidates.set('HARDWARE', { category: 'HARDWARE', confidence: 'clear' });
-    }
-    if (shopAction.test(clause) && /\b(?:farmacias?|medicamentos?|remedios?)\b/.test(clause)) {
-      candidates.set('PHARMACY', { category: 'PHARMACY', confidence: 'clear' });
+    if (shopAction.test(clause)) {
+      for (const [category, terms] of shopTerms) {
+        if (terms.test(clause)) candidates.set(category, { category, confidence: 'clear' });
+      }
     }
     const isClinical = clinicalTest.test(clause);
     if (healthAction.test(clause) && isClinical) {

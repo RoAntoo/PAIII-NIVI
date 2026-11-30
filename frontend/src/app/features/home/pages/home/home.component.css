@@ -41,10 +41,11 @@
 .suggestion-chips li { flex: 1 1 8rem; min-width: 0; }
 .suggestion-chips a { width: 100%; height: 100%; line-height: 1.2; }
 .task-preview { padding: 3px 8px 3px 3px; gap: 3px; }
+.task-group + .task-group { border-top: 1px solid var(--nivi-border); }
+.task-place { display: flow-root; margin-inline: 8px; }
 .task-label { min-height: 48px; display: grid; align-content: center; color: var(--nivi-text); text-decoration: none; padding-block: 5px; }
 .task-label:hover strong { text-decoration: underline; }
 .is-done .task-label strong { text-decoration: line-through; color: var(--nivi-muted); }
-.map-pin { background: var(--nivi-mint-chip); font-size: 1.125rem; margin-inline-start: 4px; }
 .project-icon { background: var(--nivi-art); }
 .project-progress { width: min(100%, 10rem); height: 6px; display: block; margin-top: 5px; accent-color: var(--nivi-action); }
 .project-choice { width: 100%; text-align: start; color: inherit; background: transparent; border: 0; }

@@ -12,6 +12,7 @@ import { PLACE_LABELS, classifyIntent } from '../../../tasks/domain/intent-class
 import { CreateTaskComponent } from '../../../tasks/pages/task-create/create-task.component';
 import { TASK_CATEGORY_LABELS, TaskResponse } from '../../../tasks/domain/task.models';
 import { TaskStatusToggleComponent } from '../../../tasks/ui/task-status-toggle.component';
+import { SavedTaskPlacesComponent } from '../../../tasks/ui/saved-task-places.component';
 
 interface ListedTask extends TaskResponse {
   projectName: string;
@@ -22,7 +23,7 @@ const dateTime = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeSty
 
 @Component({
   selector: 'app-home',
-  imports: [NgTemplateOutlet, RouterLink, TaskStatusToggleComponent, CreateTaskComponent],
+  imports: [NgTemplateOutlet, RouterLink, TaskStatusToggleComponent, CreateTaskComponent, SavedTaskPlacesComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,4 @@
-import { TASK_CATEGORIES, TaskCategory, validateTaskInput } from './task.models';
+import { DEFAULT_TASK_ESTIMATE_HOURS, TASK_CATEGORIES, TaskCategory, validateTaskInput } from './task.models';
 
 export interface RecognizedTaskLine {
   title: string;
@@ -53,7 +53,7 @@ export function parseNiviTaskQr(value: string): QrTaskTemplate {
     const title = fields['title'].trim();
     const category = fields['category'] === undefined
       ? 'GENERAL' : TASK_CATEGORIES.find(entry => entry === fields['category']);
-    const estimateHours = fields['estimateHours'] === undefined ? 1 : fields['estimateHours'];
+    const estimateHours = fields['estimateHours'] === undefined ? DEFAULT_TASK_ESTIMATE_HOURS : fields['estimateHours'];
     if (!category || typeof estimateHours !== 'number') throw new Error();
     validateTaskInput({ title, category, estimateHours });
     return { title, category, estimateHours };

@@ -67,21 +67,13 @@
                 @if (row.originalTitle && row.originalTitle !== row.title) {
                   <p class="small text-muted mt-1 mb-0">Lectura original: {{ row.originalTitle }}</p>
                 }
-                <div class="review-fields my-2">
-                  <div>
-                    <label class="form-label" [for]="'hours-' + row.id">Horas estimadas</label>
-                    <input class="form-control" type="number" min="1" max="2147483647" step="1" required
-                           [id]="'hours-' + row.id" #hours [value]="row.estimateHours ?? ''"
-                           (input)="update(row, { estimateHours: hours.value === '' ? null : hours.valueAsNumber })">
-                  </div>
-                  <div>
-                    <label class="form-label" [for]="'category-' + row.id">Categoría</label>
-                    <select class="form-select" [id]="'category-' + row.id" #category (change)="changeCategory(row, category.value)">
-                      @for (option of categories; track option) {
-                        <option [value]="option" [selected]="option === row.category">{{ categoryLabels[option] }}</option>
-                      }
-                    </select>
-                  </div>
+                <div class="my-2">
+                  <label class="form-label" [for]="'category-' + row.id">Categoría</label>
+                  <select class="form-select" [id]="'category-' + row.id" #category (change)="changeCategory(row, category.value)">
+                    @for (option of categories; track option) {
+                      <option [value]="option" [selected]="option === row.category">{{ categoryLabels[option] }}</option>
+                    }
+                  </select>
                 </div>
                 @if (!isQr) {
                   <button class="btn btn-outline-danger mt-2" type="button" (click)="remove(row)">Quitar tarea {{ i + 1 }}</button>
