@@ -1,6 +1,8 @@
-import { Component, ElementRef, Injector, afterNextRender, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { IonApp, IonContent, IonFooter, IonHeader } from '@ionic/angular';
 import { filter, map, startWith } from 'rxjs';
 import { SyncStatusComponent } from './core/offline/sync-status.component';
@@ -12,10 +14,13 @@ import { SyncStatusComponent } from './core/offline/sync-status.component';
   styleUrl: './app.css',
 })
 export class App {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly content = viewChild(IonContent);
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('menu');
+  private readonly menuToggle = viewChild<ElementRef<HTMLElement>>('menuToggle');
   private readonly navigations = this.router.events.pipe(filter(event => event instanceof NavigationEnd));
 
   readonly section = toSignal(this.navigations.pipe(
@@ -29,6 +34,11 @@ export class App {
   ), { initialValue: '' });
 
   constructor() {
+    if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('App')) {
+      const backListener = CapacitorApp.addListener('backButton', () => this.goBack());
+      inject(DestroyRef).onDestroy(async () => (await backListener).remove());
+    }
+
     this.navigations.pipe(takeUntilDestroyed()).subscribe(event => {
       const fragment = this.router.parseUrl(event.urlAfterRedirects).fragment;
       if (fragment) {
@@ -47,5 +57,27 @@ export class App {
 
   closeMenu(menu: HTMLDetailsElement): void {
     menu.open = false;
+  }
+
+  private goBack(): void {
+    const dialog = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(
+      'dialog[open], [role="dialog"][aria-modal="true"]',
+    )).at(-1);
+    if (dialog) {
+      // Reuse the dialog's cancel behavior, including forms that close and navigate themselves.
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true })) && dialog instanceof HTMLDialogElement) {
+        dialog.close();
+      }
+      return;
+    }
+
+    const menu = this.menu()?.nativeElement;
+    if (menu?.open) {
+      this.closeMenu(menu);
+      this.menuToggle()?.nativeElement.focus();
+      return;
+    }
+
+    if (this.router.url !== '/') void this.router.navigateByUrl('/', { replaceUrl: true });
   }
 }

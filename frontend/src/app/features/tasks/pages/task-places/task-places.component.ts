@@ -124,7 +124,12 @@ export class TaskPlacesComponent {
   mapsUrl(place: Place): string {
     const hasCoordinates = place.lat !== null && place.lng !== null;
     const query = hasCoordinates ? `${place.lat},${place.lng}` : [place.name, place.address].filter(Boolean).join(', ');
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}&query_place_id=${encodeURIComponent(place.id)}`;
+    return `${googleMapsSearchUrl(query)}&query_place_id=${encodeURIComponent(place.id)}`;
+  }
+
+  mapsCategoryUrl(category: PlaceCategory): string {
+    const query = category === 'LABORATORY' ? 'laboratorios clínicos' : this.labels[category];
+    return googleMapsSearchUrl(`${query} cerca de mí`);
   }
 
   private run<T>(
@@ -139,6 +144,10 @@ export class TaskPlacesComponent {
       error: error => showError(errorMessage(error)),
     });
   }
+}
+
+function googleMapsSearchUrl(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 function distanceLabel(origin: NearbyPosition, place: Place): string | null {
@@ -161,7 +170,9 @@ function errorMessage(error: unknown): string {
       case 0: return 'No hay conexión con NIVI. Revisá internet o el modo avión y reintentá.';
       case 404: return 'El lugar asociado ya no está disponible. Podés quitarlo o elegir otro.';
       case 429: return 'Alcanzamos el límite de búsquedas. Probá de nuevo en un minuto.';
-      case 503: return 'La búsqueda de lugares todavía no está configurada en el servidor.';
+      case 503: return error.error?.code === 'PLACES_UNCONFIGURED'
+        ? 'La búsqueda de lugares dentro de NIVI todavía no está configurada.'
+        : 'La búsqueda de lugares no está disponible por el momento.';
       case 504: return 'La búsqueda tardó demasiado. Podés reintentar.';
       default: return 'No pudimos consultar los lugares. Podés reintentar.';
     }

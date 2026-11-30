@@ -124,6 +124,21 @@ describe('task place suggestions', () => {
     expect(geo.checkPermissions).not.toHaveBeenCalled();
   });
 
+  it('offers a direct category search in Maps when Places is unconfigured', async () => {
+    click('Buscar cerca');
+    const request = await vi.waitFor(() => http.expectOne(path));
+    request.flush({ code: 'PLACES_UNCONFIGURED' }, { status: 503, statusText: 'Service Unavailable' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('dentro de NIVI');
+    const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect(link.textContent).toContain('Buscar en Google Maps');
+    expect(url.origin).toBe('https://www.google.com');
+    expect(url.searchParams.get('query')).toBe('ferreterías cerca de mí');
+    expect(fixture.componentInstance.placeId()).toBeNull();
+  });
+
   it('offers a retry after a rate limit and reports an empty result without invented places', async () => {
     click('Buscar cerca');
     const limited = await vi.waitFor(() => http.expectOne(path));
