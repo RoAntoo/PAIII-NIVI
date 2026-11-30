@@ -57,31 +57,36 @@
     </div>
     <button class="btn btn-primary place-toggle" type="button" (click)="toggleResults()"
             [attr.aria-expanded]="expanded()" [attr.aria-controls]="resultsId">
-      {{ expanded() ? 'Cerrar búsqueda' : 'Buscar cerca' }}
+      {{ expanded() ? 'Cerrar búsqueda' : nearby() ? 'Ver resultados' : 'Buscar cerca' }}
       <i class="bi" [class.bi-chevron-up]="expanded()" [class.bi-chevron-down]="!expanded()" aria-hidden="true"></i>
     </button>
     <div [id]="resultsId" [hidden]="!expanded()">
       @if (expanded()) {
+        @let results = nearby();
+        @let noResults = results !== null && results.places.length === 0;
         @if (pending() === 'nearby') {
           <p class="place-state" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Buscando lugares cercanos…</p>
         }
         @if (searchError()) {
           <p class="alert alert-danger mb-2 mt-2" role="alert">{{ searchError() }}</p>
-          <div class="nivi-actions">
+        }
+        @if (noResults) {
+          <p class="place-state" role="status">No encontramos lugares cerca.</p>
+        }
+        @if (searchError() || results) {
+          <div class="nivi-actions mt-2">
             <button class="btn btn-outline-primary" type="button" (click)="search()">Buscar de nuevo</button>
-            <a class="text-action" [href]="mapsCategoryUrl(suggestion.category)" target="_blank" rel="noopener noreferrer"
-               (click)="openMaps($event, suggestion.category)">Buscar en Google Maps</a>
+            @if (searchError() || noResults) {
+              <a class="text-action" [href]="mapsCategoryUrl(suggestion.category)" target="_blank" rel="noopener noreferrer"
+                 (click)="openMaps($event, suggestion.category)">Buscar en Google Maps</a>
+            }
           </div>
         }
-        @if (nearby(); as results) {
+        @if (results) {
           @if (results.approximate) {
             <p class="place-state">La ubicación es aproximada. El orden puede variar.</p>
           }
-          @if (results.places.length === 0) {
-            <p class="place-state" role="status">No encontramos lugares cerca.</p>
-            <a class="text-action" [href]="mapsCategoryUrl(suggestion.category)" target="_blank" rel="noopener noreferrer"
-               (click)="openMaps($event, suggestion.category)">Buscar en Google Maps</a>
-          } @else {
+          @if (results.places.length) {
             <ul class="place-results">
               @for (result of results.places; track result.place.id) {
                 <li class="place-result">

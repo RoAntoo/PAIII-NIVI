@@ -27,7 +27,7 @@
     </div>
 
     <section #places id="lugares" tabindex="-1" aria-label="Lugares de la tarea">
-      <app-saved-task-places [task]="loaded" [projectId]="projectId" [disabled]="isSaving()"
+      <app-saved-task-places [task]="loaded" [title]="form.controls.title.value ?? ''" [projectId]="projectId" [disabled]="isSaving()"
                              (updated)="task.set($event)" />
     </section>
 

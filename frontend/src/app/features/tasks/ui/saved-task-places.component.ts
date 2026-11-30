@@ -11,7 +11,7 @@ import { TaskPlacesComponent } from '../pages/task-places/task-places.component'
   imports: [TaskPlacesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-task-places [title]="task().title"
+    <app-task-places [title]="title() ?? task().title"
                      [placeId]="task().placeId ?? null" (placeIdChange)="savePlace($event)"
                      [disabled]="disabled() || saving()" />
     @if (saving()) { <p class="small" role="status">Guardando el lugar…</p> }
@@ -22,6 +22,7 @@ export class SavedTaskPlacesComponent {
   private readonly api = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
   readonly task = input.required<TaskResponse>();
+  readonly title = input<string>();
   readonly projectId = input.required<number>();
   readonly disabled = input(false);
   readonly updated = output<TaskResponse>();

@@ -7,6 +7,8 @@ import { CreateTaskComponent } from './tasks/pages/task-create/create-task.compo
 import { UpdateTaskComponent } from './tasks/pages/task-edit/update-task.component';
 import { SettingsComponent } from './settings/settings.component';
 import { SettingsService, SETTINGS_STORAGE } from '../core/settings/settings.service';
+import { DeviceCapabilitiesService } from '../core/device/device-capabilities.service';
+import { LocationService } from '../core/device/location.service';
 import { environment } from '../../environments/environment';
 import { BehaviorSubject } from 'rxjs';
 import { ParamMap } from '@angular/router';
@@ -155,6 +157,48 @@ describe('mobile base screens', () => {
     expect(link.request.headers.get('If-Match')).toBe('"4"');
     link.flush({ ...task, version: 5, placeId: 'osm-node-42' });
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('searches from the draft title and saves the place separately from the edited title', async () => {
+    vi.spyOn(TestBed.inject(DeviceCapabilitiesService), 'moduleAvailable').mockReturnValue(true);
+    vi.spyOn(TestBed.inject(LocationService), 'locate').mockResolvedValue({ lat: -34.61, lng: -58.41, accuracyMeters: 400 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await TestBed.inject(SettingsService).ready;
+
+    const fixture = TestBed.createComponent(UpdateTaskComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    http.expectOne(`${path}/34`).flush({ ...task, version: 3, placeId: 'ChIJ_hardware' });
+    fixture.detectChanges();
+    const title = host.querySelector<HTMLInputElement>('#title')!;
+    title.value = 'Comprar medicamentos';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(host.querySelector('.place-suggestion h3')?.textContent).toContain('farmacias');
+    expect(host.querySelector('.task-detail h2')?.textContent).toBe(task.title);
+    http.expectNone(`${environment.apiUrl}/places/nearby`);
+    host.querySelector<HTMLButtonElement>('.linked-place [aria-controls]')!.click();
+    const search = await vi.waitFor(() => http.expectOne(`${environment.apiUrl}/places/nearby`));
+    expect(search.request.body.category).toBe('PHARMACY');
+    search.flush([{ id: 'ChIJ_pharmacy', name: 'Farmacia', lat: -34.61, lng: -58.41, address: null, attributions: [] }]);
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.place-choice')!.click();
+
+    const link = http.expectOne({ url: `${path}/34`, method: 'PUT' });
+    expect(link.request.body).toEqual({ placeId: 'ChIJ_pharmacy' });
+    expect(link.request.headers.get('If-Match')).toBe('"3"');
+    link.flush({ ...task, version: 4, placeId: 'ChIJ_pharmacy' });
+    fixture.detectChanges();
+    expect(title.value).toBe('Comprar medicamentos');
+    expect(host.querySelector('.task-detail h2')?.textContent).toBe(task.title);
+    expect(navigate).not.toHaveBeenCalled();
+
+    fixture.componentInstance.onSubmit();
+    const save = http.expectOne({ url: `${path}/34`, method: 'PUT' });
+    expect(save.request.body).toEqual({ title: 'Comprar medicamentos' });
+    expect(save.request.headers.get('If-Match')).toBe('"4"');
+    save.flush({ ...task, title: 'Comprar medicamentos', version: 5, placeId: 'ChIJ_pharmacy' });
   });
 
   it('asks for confirmation before resetting corrupt preferences', async () => {

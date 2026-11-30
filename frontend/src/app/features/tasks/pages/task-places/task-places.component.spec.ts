@@ -194,6 +194,29 @@ describe('task place suggestions', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Buscar ferreterías');
   });
 
+  it.each([
+    { outcome: 'results', places: [place] },
+    { outcome: 'an empty response', places: [] },
+  ])('reopens $outcome from cache and offers a fresh search', async ({ places }) => {
+    click('Buscar cerca');
+    const first = await vi.waitFor(() => http.expectOne(path));
+    first.flush(places);
+    fixture.detectChanges();
+
+    click('Cerrar búsqueda');
+    click('Ver resultados');
+    expect(geo.getCurrentPosition).toHaveBeenCalledOnce();
+    http.expectNone(path);
+    expect(fixture.nativeElement.querySelectorAll('.place-choice')).toHaveLength(places.length);
+
+    click('Buscar de nuevo');
+    const refreshed = await vi.waitFor(() => http.expectOne(path));
+    expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2);
+    refreshed.flush([{ ...place, id: 'ChIJ_new', name: 'Ferretería nueva' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.place-choice').textContent).toContain('Ferretería nueva');
+  });
+
   it('keeps each dismissed category hidden for the rest of the form', () => {
     click('No me interesa');
     fixture.componentRef.setInput('title', 'Comprar medicamentos');
